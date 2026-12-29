@@ -289,33 +289,44 @@ export default function SewingInputOutputReportPage() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: idx * 0.03 }}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => handleLineSelect(line.line)}
-                    className={`p-3 rounded-lg border-2 transition-all text-left ${
+                    className={`group relative p-4 rounded-xl border-2 transition-all text-left overflow-hidden ${
                       selectedLine === line.line
-                        ? 'border-slate-800 bg-slate-50'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-slate-800 bg-slate-50 shadow-sm'
+                        : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
                     }`}
                   >
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <div className="text-xs text-slate-500">Line</div>
-                        <div className="text-lg font-bold text-slate-800">{line.line}</div>
+                    {/* Circular Line Badge */}
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className={`flex items-center justify-center w-14 h-14 rounded-full font-bold text-lg transition-all ${
+                        selectedLine === line.line
+                          ? 'bg-slate-800 text-white'
+                          : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
+                      }`}>
+                        {line.line}
                       </div>
+                      
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs text-slate-500 truncate">{line.unit}</div>
+                        <div className="text-sm font-semibold text-slate-700 truncate">{line.item}</div>
+                      </div>
+                      
                       {selectedLine === line.line && (
-                        <CheckCircleIcon className="w-5 h-5 text-slate-800" />
+                        <CheckCircleIcon className="w-5 h-5 text-slate-800 flex-shrink-0" />
                       )}
                     </div>
-                    <div className="text-xs text-slate-600 mb-2">{line.unit}</div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <div className="text-slate-500">Input</div>
-                        <div className="font-semibold text-slate-800">{line.inputTotal.toLocaleString()}</div>
+
+                    {/* Stats */}
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="bg-blue-50 rounded-lg px-3 py-2">
+                        <div className="text-blue-600 font-medium">Input</div>
+                        <div className="text-slate-800 font-bold">{line.inputTotal.toLocaleString()}</div>
                       </div>
-                      <div>
-                        <div className="text-slate-500">Output</div>
-                        <div className="font-semibold text-slate-800">{line.outputTotal.toLocaleString()}</div>
+                      <div className="bg-green-50 rounded-lg px-3 py-2">
+                        <div className="text-green-600 font-medium">Output</div>
+                        <div className="text-slate-800 font-bold">{line.outputTotal.toLocaleString()}</div>
                       </div>
                     </div>
                   </motion.button>

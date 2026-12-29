@@ -177,30 +177,38 @@ function parseLineSummary(htmlContent: string, bookingNo: string): SewingInputOu
       jobClose: '',
     };
 
-    // Parse meta table (first table with Job No, Style, Buyer, etc.)
-    $('table').first().find('tr').each((_, tr) => {
-      const cells = $(tr).find('td');
-      cells.each((i, td) => {
-        const text = $(td).text().trim();
-        const nextCell = cells.eq(i + 1);
-        const nextText = nextCell.text().trim();
-
-        if (text.includes('Job No')) meta.jobNo = nextText;
-        if (text.includes('Style')) meta.style = nextText;
-        if (text.includes('Buyer')) meta.buyer = nextText;
-        if (text.includes('Item') && !text.includes('PO')) meta.item = nextText;
-        if (text.includes('Season')) meta.season = nextText;
-        if (text.includes('Int. Ref')) meta.intRef = nextText;
-        if (text.includes('Job Qty')) meta.jobQty = nextText;
-        if (text.includes('Plan Cut Qty')) {
-          const lines = nextText.split('\n');
-          meta.planCutQty = lines[0]?.trim() || '';
-          meta.cutPercentage = lines[1]?.trim() || '';
+    // Parse meta table - look for mst-part table
+    $('table.mst-part tbody tr, table.rpt_table.mst-part tbody tr').each((_, tr) => {
+      const $tr = $(tr);
+      const cells = $tr.find('td');
+      
+      // Each row has: Label | Value | Label | Value pattern
+      if (cells.length >= 2) {
+        for (let i = 0; i < cells.length - 1; i += 2) {
+          const label = $(cells[i]).text().trim().replace(':', '');
+          const value = $(cells[i + 1]).text().trim();
+          
+          if (label.includes('Job No')) meta.jobNo = value;
+          if (label.includes('Style')) meta.style = value;
+          if (label.includes('Buyer')) meta.buyer = value;
+          if (label.includes('Item') && !label.includes('PO')) meta.item = value;
+          if (label.includes('Season')) meta.season = value;
+          if (label.includes('Int. Ref')) meta.intRef = value;
+          if (label.includes('Job Qty')) {
+            // Extract just the number part before (Pcs)
+            const match = value.match(/([0-9,]+)/);
+            meta.jobQty = match ? match[1] : value.split('\n')[0].trim();
+          }
+          if (label.includes('Plan Cut Qty')) {
+            const lines = value.split('\n').map(l => l.trim()).filter(l => l);
+            meta.planCutQty = lines[0] || '';
+            meta.cutPercentage = lines[1] || '';
+          }
+          if (label.includes('Last Pub. Ship Date')) meta.lastShipDate = value.split('\n')[0].trim();
+          if (label.includes('Cutting Close')) meta.cuttingClose = value.split('\n')[0].trim();
+          if (label.includes('Job Close')) meta.jobClose = value;
         }
-        if (text.includes('Last Pub. Ship Date')) meta.lastShipDate = nextText;
-        if (text.includes('Cutting Close')) meta.cuttingClose = nextText;
-        if (text.includes('Job Close')) meta.jobClose = nextText;
-      });
+      }
     });
 
     // Find lines from the line_wise section (more reliable)
