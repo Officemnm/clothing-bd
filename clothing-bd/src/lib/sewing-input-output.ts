@@ -499,11 +499,8 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
 
       // Check for Color Qty row - extract Order Qty from Total column
       if (rowText.includes('Color Qty')) {
-        // In Color Qty row, all values are in <b> tags
-        // Pattern: <b>Color Qty</b>, <b>size1</b>, <b>size2</b>, ..., <b>Total_Input</b>, <b>size1</b>, ..., <b>Total_Output</b>
-        // We need the FIRST total (after input sizes)
-        
-        const boldValues: number[] = [];
+        // Collect ALL bold values from the row
+        const allBoldValues: { value: number; cellIndex: number }[] = [];
         
         cells.each((i, cell) => {
           const $cell = $(cell);
@@ -513,28 +510,31 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
             const text = $bold.text().trim();
             const num = parseNum(text);
             
-            // Skip "Color Qty" text, only collect numbers
-            if (!isNaN(num) && text !== '' && text !== 'Color Qty') {
-              boldValues.push(num);
+            if (!isNaN(num) && text !== '') {
+              allBoldValues.push({ value: num, cellIndex: i });
             }
           }
         });
         
-        // The Order Qty is at position = sizes.length (the Total after all size values)
-        // But we need to account for the structure properly
-        // Actually the last bold value in the first half is the Input Total (Order Qty)
-        // Let's take the middle value: total values / 2 would be around the split point
+        console.log(`[Color Qty DEBUG] Found ${allBoldValues.length} bold numbers:`, allBoldValues.map(v => v.value));
+        console.log(`[Color Qty DEBUG] Sizes count: ${sizes.length}`);
         
-        // Simple approach: If we have 2 sets of values (input + output), 
-        // the Total is at the middle point
-        const halfPoint = Math.floor(boldValues.length / 2);
+        // The pattern should be: [size1, size2, ..., sizeN, INPUT_TOTAL, size1, size2, ..., sizeN, OUTPUT_TOTAL]
+        // So INPUT_TOTAL (Order Qty) should be the largest value in first half
+        // Or simply at position sizes.length
         
-        if (boldValues.length > sizes.length) {
-          // Order Qty should be the value right after all input sizes
-          // That's at index = sizes.length (0-indexed)
-          colorQtyTotal = boldValues[sizes.length];
-          console.log(`[Color Qty] Sizes: ${sizes.length}, Bold values: ${boldValues.length}, Order Qty position: ${sizes.length}, Value: ${colorQtyTotal}`);
-          console.log(`[Color Qty] All bold values:`, boldValues);
+        if (allBoldValues.length > sizes.length) {
+          // Try position sizes.length
+          colorQtyTotal = allBoldValues[sizes.length].value;
+          console.log(`[Color Qty] Taking position ${sizes.length}: ${colorQtyTotal}`);
+          
+          // Also show what's at sizes.length - 1 and sizes.length + 1 for debugging
+          if (sizes.length > 0) {
+            console.log(`[Color Qty] Position ${sizes.length - 1}: ${allBoldValues[sizes.length - 1]?.value}`);
+          }
+          if (sizes.length + 1 < allBoldValues.length) {
+            console.log(`[Color Qty] Position ${sizes.length + 1}: ${allBoldValues[sizes.length + 1]?.value}`);
+          }
         }
         
         return;
