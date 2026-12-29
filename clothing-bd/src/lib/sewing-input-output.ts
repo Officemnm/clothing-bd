@@ -532,55 +532,46 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
         // Found the target line row!
         unit = $(cells[0]).text().trim();
         
-        console.log(`[DEBUG] Found line ${lineCell} for color ${currentColor.color}, cells: ${cells.length}, sizes: ${sizes.length}`);
+        console.log(`[DEBUG] Found line ${lineCell} for color ${currentColor.color}, total cells: ${cells.length}`);
         
-        // Extract all numbers and check for red border
-        // Skip first 3 cells: Unit, Line, Empty size column
-        const nums: number[] = [];
-        const cellsWithBorder: { value: number; hasRedBorder: boolean; index: number; cellIndex: number }[] = [];
-        
-        for (let i = 3; i < cells.length; i++) {
-          const $cell = $(cells[i]);
-          const style = $cell.attr('style') || '';
-          const text = $cell.text().trim();
-          const num = parseNum(text);
-          
-          // Skip non-numeric cells
-          if (text === '' || isNaN(num)) continue;
-          
-          const hasRedBorder = style.includes('border-right: 2px solid red') || style.includes('border-right:2px solid red');
-          
-          nums.push(num);
-          cellsWithBorder.push({ value: num, hasRedBorder, index: nums.length - 1, cellIndex: i });
-        }
-
-        console.log(`[DEBUG] Extracted ${nums.length} numbers:`, nums);
-        console.log(`[DEBUG] Red border cells:`, cellsWithBorder.filter(c => c.hasRedBorder));
-
-        // Find Input Total (cell with red border)
+        // Direct approach: Find Input Total by red border, then calculate positions
         let inputTotal = 0;
-        let inputTotalIndex = -1;
+        let inputTotalCellIndex = -1;
         
-        for (const cell of cellsWithBorder) {
-          if (cell.hasRedBorder) {
-            inputTotal = cell.value;
-            inputTotalIndex = cell.index;
-            console.log(`[DEBUG] Found Input Total at index ${inputTotalIndex}: ${inputTotal}`);
-            break;
+        // Find the cell with red border (Input Total)
+        cells.each((i, cell) => {
+          const $cell = $(cell);
+          const style = $cell.attr('style') || '';
+          if (style.includes('border-right: 2px solid red') || style.includes('border-right:2px solid red')) {
+            inputTotal = parseNum($cell.text().trim());
+            inputTotalCellIndex = i;
+            console.log(`[DEBUG] Input Total found at cell ${i}: ${inputTotal}`);
           }
-        }
-
-        if (inputTotalIndex >= 0 && currentColor !== null) {
-          // Output Total is after: Input Total + number of output sizes
-          // Pattern: [Input sizes] INPUT_TOTAL [Output sizes] OUTPUT_TOTAL WIP
-          const outputTotalIndex = inputTotalIndex + 1 + sizes.length;
-          const outputTotal = outputTotalIndex < nums.length ? nums[outputTotalIndex] : 0;
+        });
+        
+        if (inputTotalCellIndex > 0 && currentColor !== null) {
+          // After Input Total cell, we have:
+          // - Next 'sizes.length' cells: Output sizes
+          // - Then Output Total cell
+          // - Then WIP cell
           
-          // WIP is the next value after Output Total
-          const wip = outputTotalIndex + 1 < nums.length ? nums[outputTotalIndex + 1] : 0;
+          const outputTotalCellIndex = inputTotalCellIndex + 1 + sizes.length;
+          const wipCellIndex = outputTotalCellIndex + 1;
           
-          console.log(`[DEBUG] Output Total index: ${outputTotalIndex}, value: ${outputTotal}`);
-          console.log(`[DEBUG] WIP index: ${outputTotalIndex + 1}, value: ${wip}`);
+          console.log(`[DEBUG] Output Total cell index: ${outputTotalCellIndex}, WIP cell index: ${wipCellIndex}`);
+          
+          let outputTotal = 0;
+          let wip = 0;
+          
+          if (outputTotalCellIndex < cells.length) {
+            outputTotal = parseNum($(cells[outputTotalCellIndex]).text().trim());
+            console.log(`[DEBUG] Output Total value: ${outputTotal}`);
+          }
+          
+          if (wipCellIndex < cells.length) {
+            wip = parseNum($(cells[wipCellIndex]).text().trim());
+            console.log(`[DEBUG] WIP value: ${wip}`);
+          }
           
           currentColor.inputTotal = inputTotal;
           currentColor.outputTotal = outputTotal;
@@ -595,9 +586,9 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
             outputQty: outputTotal 
           }];
           
-          console.log(`[Sewing I/O] Line ${targetLine} ${currentColor.color}: Input=${inputTotal}, Output=${outputTotal}, WIP=${wip}, Order=${colorQtyTotal}`);
+          console.log(`[SUCCESS] Line ${targetLine} ${currentColor.color}: Order=${colorQtyTotal}, Input=${inputTotal}, Output=${outputTotal}, WIP=${wip}`);
         } else {
-          console.log(`[DEBUG] No red border found or currentColor is null`);
+          console.log(`[ERROR] No red border cell found for line ${lineCell}`);
         }
         
         return;
