@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChartBarIcon,
   MagnifyingGlassIcon,
-  CheckCircleIcon,
 } from '@heroicons/react/24/outline';
 
 interface LineData {
@@ -33,36 +32,6 @@ interface MetaData {
   jobClose: string;
 }
 
-interface SizeBreakdown {
-  size: string;
-  colorQty: number;
-  inputQty: number;
-  outputQty: number;
-}
-
-interface ColorWiseData {
-  color: string;
-  poNo: string;
-  sizes: SizeBreakdown[];
-  inputTotal: number;
-  outputTotal: number;
-  lineWip: number;
-  rejection: number;
-}
-
-interface LineDetailData {
-  unit: string;
-  line: string;
-  item: string;
-  colors: ColorWiseData[];
-  grandTotal: {
-    inputTotal: number;
-    outputTotal: number;
-    lineWip: number;
-    rejection: number;
-  };
-}
-
 export default function SewingInputOutputReportPage() {
   const [bookingNo, setBookingNo] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -70,8 +39,6 @@ export default function SewingInputOutputReportPage() {
   const [meta, setMeta] = useState<MetaData | null>(null);
   const [lines, setLines] = useState<LineData[]>([]);
   const [selectedLine, setSelectedLine] = useState<string | null>(null);
-  const [lineDetail, setLineDetail] = useState<LineDetailData | null>(null);
-  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,28 +81,14 @@ export default function SewingInputOutputReportPage() {
 
   const handleLineSelect = async (line: string) => {
     setSelectedLine(line);
-    setLineDetail(null);
-    setIsLoadingDetail(true);
-
-    try {
-      const response = await fetch('/api/sewing-input-output', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookingNo: bookingNo.trim(), lineNo: line }),
-      });
-
-      const data = await response.json();
-
-      if (data.success && data.lineDetail) {
-        setLineDetail(data.lineDetail);
-      } else {
-        setError('Failed to load line details');
-      }
-    } catch {
-      setError('Connection error. Please try again.');
-    } finally {
-      setIsLoadingDetail(false);
-    }
+    
+    // Redirect to preview page with booking and line data
+    const params = new URLSearchParams({
+      bookingNo: bookingNo.trim(),
+      lineNo: line,
+    });
+    
+    window.location.href = `/dashboard/sewing-input-output-preview?${params.toString()}`;
   };
 
   return (
@@ -280,144 +233,38 @@ export default function SewingInputOutputReportPage() {
                 <h2 className="text-sm font-semibold text-slate-800">
                   Available Lines ({lines.length})
                 </h2>
+                <p className="text-xs text-slate-500 mt-0.5">Click a line to view detailed report</p>
               </div>
 
-              <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                {lines.map((line, idx) => (
-                  <motion.button
-                    key={idx}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: idx * 0.03 }}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => handleLineSelect(line.line)}
-                    className={`group relative p-4 rounded-xl border-2 transition-all text-left overflow-hidden ${
-                      selectedLine === line.line
-                        ? 'border-slate-800 bg-slate-50 shadow-sm'
-                        : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
-                    }`}
-                  >
-                    {/* Circular Line Badge */}
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className={`flex items-center justify-center w-14 h-14 rounded-full font-bold text-lg transition-all ${
-                        selectedLine === line.line
-                          ? 'bg-slate-800 text-white'
-                          : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
-                      }`}>
-                        {line.line}
+              <div className="p-6">
+                <div className="flex flex-wrap gap-3">
+                  {lines.map((line, idx) => (
+                    <motion.button
+                      key={idx}
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: idx * 0.05 }}
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => handleLineSelect(line.line)}
+                      className="group relative"
+                      title={`${line.unit} - Input: ${line.inputTotal.toLocaleString()}, Output: ${line.outputTotal.toLocaleString()}`}
+                    >
+                      {/* Circular Badge */}
+                      <div className="w-16 h-16 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center shadow-md hover:shadow-lg transition-all">
+                        <span className="text-white font-bold text-lg">{line.line}</span>
                       </div>
                       
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs text-slate-500 truncate">{line.unit}</div>
-                        <div className="text-sm font-semibold text-slate-700 truncate">{line.item}</div>
-                      </div>
-                      
-                      {selectedLine === line.line && (
-                        <CheckCircleIcon className="w-5 h-5 text-slate-800 flex-shrink-0" />
-                      )}
-                    </div>
-
-                    {/* Stats */}
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="bg-blue-50 rounded-lg px-3 py-2">
-                        <div className="text-blue-600 font-medium">Input</div>
-                        <div className="text-slate-800 font-bold">{line.inputTotal.toLocaleString()}</div>
-                      </div>
-                      <div className="bg-green-50 rounded-lg px-3 py-2">
-                        <div className="text-green-600 font-medium">Output</div>
-                        <div className="text-slate-800 font-bold">{line.outputTotal.toLocaleString()}</div>
-                      </div>
-                    </div>
-                  </motion.button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-          {/* Line Detail */}
-          {selectedLine && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-6 bg-white rounded-lg border border-slate-200"
-            >
-              <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-800">
-                  Line {selectedLine} - Details
-                </h2>
-                {isLoadingDetail && (
-                  <div className="flex items-center gap-1">
-                    {[0, 1, 2].map((i) => (
-                      <motion.div
-                        key={i}
-                        className="w-1.5 h-6 bg-slate-800 rounded-full"
-                        animate={{ scaleY: [0.4, 1, 0.4], opacity: [0.4, 1, 0.4] }}
-                        transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {lineDetail && (
-                <div className="p-4">
-                  {/* Summary Cards */}
-                  <div className="grid grid-cols-4 gap-3 mb-6">
-                    {[
-                      { label: 'Input', value: lineDetail.grandTotal.inputTotal, color: 'blue' },
-                      { label: 'Output', value: lineDetail.grandTotal.outputTotal, color: 'green' },
-                      { label: 'WIP', value: lineDetail.grandTotal.lineWip, color: 'amber' },
-                      { label: 'Rejection', value: lineDetail.grandTotal.rejection, color: 'red' },
-                    ].map((item, i) => (
-                      <div key={i} className="bg-slate-50 rounded-lg p-3">
-                        <div className="text-xs text-slate-500 mb-1">{item.label}</div>
-                        <div className="text-xl font-bold text-slate-800">
-                          {item.value.toLocaleString()}
+                      {/* Hover Tooltip */}
+                      <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                        <div className="bg-slate-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
+                          {line.unit}
                         </div>
                       </div>
-                    ))}
-                  </div>
-
-                  {/* Color-wise Breakdown */}
-                  <div className="space-y-4">
-                    {lineDetail.colors.map((color, idx) => (
-                      <div key={idx} className="border border-slate-200 rounded-lg overflow-hidden">
-                        <div className="bg-slate-100 px-4 py-2">
-                          <div className="font-semibold text-sm text-slate-800">{color.color}</div>
-                          <div className="text-xs text-slate-500">PO: {color.poNo}</div>
-                        </div>
-                        <div className="p-4">
-                          <div className="grid grid-cols-4 gap-4 text-sm">
-                            <div>
-                              <div className="text-xs text-slate-500 mb-1">Input</div>
-                              <div className="font-semibold text-slate-800">{color.inputTotal.toLocaleString()}</div>
-                            </div>
-                            <div>
-                              <div className="text-xs text-slate-500 mb-1">Output</div>
-                              <div className="font-semibold text-slate-800">{color.outputTotal.toLocaleString()}</div>
-                            </div>
-                            <div>
-                              <div className="text-xs text-slate-500 mb-1">WIP</div>
-                              <div className="font-semibold text-amber-600">{color.lineWip.toLocaleString()}</div>
-                            </div>
-                            <div>
-                              <div className="text-xs text-slate-500 mb-1">Rejection</div>
-                              <div className="font-semibold text-red-600">{color.rejection.toLocaleString()}</div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                    </motion.button>
+                  ))}
                 </div>
-              )}
-
-              {!lineDetail && !isLoadingDetail && (
-                <div className="p-8 text-center text-slate-500 text-sm">
-                  Failed to load details for this line
-                </div>
-              )}
+              </div>
             </motion.div>
           )}
 
