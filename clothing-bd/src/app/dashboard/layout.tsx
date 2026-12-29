@@ -82,6 +82,14 @@ const navItems = [
     gradient: 'from-rose-500 to-pink-500'
   },
   { 
+    name: 'Sewing Input & Output', 
+    href: '/dashboard/sewing-input-output-report', 
+    icon: ChartBarIcon,
+    iconSolid: ChartBarIconSolid,
+    permission: 'sewing_input_output_report',
+    gradient: 'from-indigo-500 to-purple-500'
+  },
+  { 
     name: 'Hourly Report', 
     href: '/dashboard/daily-line-wise-input-report', 
     icon: ClockIcon,

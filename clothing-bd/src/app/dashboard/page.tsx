@@ -192,6 +192,16 @@ const serviceConfig: Record<string, {
     iconBg: 'bg-rose-500',
     accentColor: '#f43f5e',
   },
+  'sewing_input_output_report': {
+    href: '/dashboard/sewing-input-output-report',
+    title: 'Sewing Input & Output',
+    subtitle: 'Production tracking & monitoring',
+    icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125z',
+    gradient: 'from-indigo-500 to-purple-600',
+    bgGradient: 'from-indigo-50/80 to-purple-50/80',
+    iconBg: 'bg-indigo-500',
+    accentColor: '#6366f1',
+  },
   'daily_line_wise_input_report': {
     href: '/dashboard/daily-line-wise-input-report',
     title: 'Daily Line Wise Input',
