@@ -327,32 +327,26 @@ export default function SewingInputOutputPreviewPage() {
             <div className="flex justify-between items-center px-4 py-3 border-b border-gray-300 bg-gray-50">
               <div className="flex gap-4">
                 <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-2 shadow-sm">
+                  <p className="text-[10px] text-black uppercase tracking-wide font-medium">Buyer</p>
+                  <p className="text-sm text-black font-bold">{lineDetail.meta?.buyer || 'N/A'}</p>
+                </div>
+                <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-2 shadow-sm">
+                  <p className="text-[10px] text-black uppercase tracking-wide font-medium">Style</p>
+                  <p className="text-sm text-black font-bold">{lineDetail.meta?.style || 'N/A'}</p>
+                </div>
+                {lineDetail.item && lineDetail.item !== 'N/A' && (
+                  <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-2 shadow-sm">
+                    <p className="text-[10px] text-black uppercase tracking-wide font-medium">Item</p>
+                    <p className="text-sm text-black font-bold">{lineDetail.item}</p>
+                  </div>
+                )}
+                <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-2 shadow-sm">
                   <p className="text-[10px] text-black uppercase tracking-wide font-medium">Unit</p>
                   <p className="text-sm text-black font-bold">{lineDetail.unit}</p>
                 </div>
-                <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-2 shadow-sm">
-                  <p className="text-[10px] text-black uppercase tracking-wide font-medium">Line</p>
-                  <p className="text-sm text-black font-bold">{lineDetail.line}</p>
-                </div>
-                <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-2 shadow-sm">
-                  <p className="text-[10px] text-black uppercase tracking-wide font-medium">Item</p>
-                  <p className="text-sm text-black font-bold">{lineDetail.item}</p>
-                </div>
-                {lineDetail.meta?.buyer && (
-                  <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-2 shadow-sm">
-                    <p className="text-[10px] text-black uppercase tracking-wide font-medium">Buyer</p>
-                    <p className="text-sm text-black font-bold">{lineDetail.meta.buyer}</p>
-                  </div>
-                )}
-                {lineDetail.meta?.style && (
-                  <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-2 shadow-sm">
-                    <p className="text-[10px] text-black uppercase tracking-wide font-medium">Style</p>
-                    <p className="text-sm text-black font-bold">{lineDetail.meta.style}</p>
-                  </div>
-                )}
               </div>
               <div className="bg-rose-50 border border-rose-200 rounded-lg px-4 py-2 shadow-sm text-right">
-                <p className="text-[10px] text-black uppercase tracking-wide font-medium">Booking</p>
+                <p className="text-[10px] text-black uppercase tracking-wide font-medium">IR/IB NO</p>
                 <p className="text-sm text-black font-bold">{bookingNo}</p>
               </div>
             </div>
@@ -402,11 +396,6 @@ export default function SewingInputOutputPreviewPage() {
                         <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
                           <td className="font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
                             {color.color}
-                            {color.poNo && (
-                              <div className="text-xs font-normal text-gray-600 mt-0.5">
-                                PO: {color.poNo}
-                              </div>
-                            )}
                           </td>
                           <td className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
                             {lineDetail.line}
