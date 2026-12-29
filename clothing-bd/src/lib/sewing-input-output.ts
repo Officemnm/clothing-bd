@@ -499,28 +499,34 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
 
       // Check for Color Qty row - extract Order Qty from Total column
       if (rowText.includes('Color Qty')) {
-        const boldNums: number[] = [];
-        const isTotalColumn: boolean[] = [];
+        // Find the <b>Total</b> cell, then next cell has the value
+        let foundTotalLabel = false;
         
-        cells.each((_, cell) => {
+        cells.each((i, cell) => {
           const $cell = $(cell);
-          if ($cell.find('b').length > 0) {
-            const text = $cell.text().trim();
-            const num = parseNum(text);
-            if (!isNaN(num) && text) {
-              boldNums.push(num);
-              // Check if this cell says "Total"
-              const prevCell = $cell.prev();
-              isTotalColumn.push(prevCell.find('b').text().includes('Total'));
+          const $bold = $cell.find('b');
+          
+          if ($bold.length > 0) {
+            const boldText = $bold.text().trim();
+            
+            // If this cell says "Total", next cell should have the order qty
+            if (boldText === 'Total') {
+              foundTotalLabel = true;
+              // Next cell should have the Total value
+              if (i + 1 < cells.length) {
+                const $nextCell = $(cells[i + 1]);
+                const nextBold = $nextCell.find('b');
+                if (nextBold.length > 0) {
+                  const totalText = nextBold.text().trim();
+                  colorQtyTotal = parseNum(totalText);
+                  console.log(`[Color Qty] Found Order Qty: ${colorQtyTotal} for ${currentColor?.color}`);
+                }
+              }
+              return false; // break
             }
           }
         });
         
-        // Find Order Qty - it's the value where previous cell says "Total"
-        // Pattern: ...sizes..., <b>Total</b>, <b>12218</b> (this is order qty)
-        if (boldNums.length > sizes.length) {
-          colorQtyTotal = boldNums[sizes.length]; // Position after size values
-        }
         return;
       }
 
