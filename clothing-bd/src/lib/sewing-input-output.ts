@@ -412,70 +412,96 @@ export async function fetchLineDetail(bookingNo: string, lineNo: string): Promis
 
 /**
  * Parse detailed data for a specific line from HTML
+ * Extracts data from the specific line's row in line_wise section
  */
 function parseLineDetail(htmlContent: string, targetLine: string): LineDetailData | null {
   try {
-    const $ = cheerio.load(htmlContent);
+    // Find line_wise section
+    const lineWiseMatch = htmlContent.split('<!-- ======================= for line wise excel ====================== -->');
+    if (lineWiseMatch.length < 2) {
+      console.error('[Sewing I/O] No line_wise section found');
+      return null;
+    }
+
+    const $ = cheerio.load(lineWiseMatch[1]);
     
     let unit = '';
     let item = '';
     const colors: ColorWiseData[] = [];
     let currentColor: ColorWiseData | null = null;
-    let colorQtyTotal = 0; // Order Qty from Color Qty row's Total column
-    let inColorBlock = false;
+    let colorQtyTotal = 0;
+    let sizes: string[] = [];
+    let poNo = '';
 
-    // Find the target line and extract color-wise data
-    $('table.rpt_table tbody tr').each((_, tr) => {
+    // Parse line_wise table
+    $('table.rpt_table tbody tr, table#table_bodys tbody tr').each((_, tr) => {
       const $tr = $(tr);
       const cells = $tr.find('td');
-
-      // Skip irrelevant rows
-      if ($tr.find('th').length > 0) return;
-      if ($tr.attr('class')?.includes('panel')) return;
-
       const rowText = $tr.text();
 
-      // Check for PO NO row (new color block starts)
+      // Skip header rows
+      if ($tr.find('th').length > 0) return;
+
+      // Check for PO NO row (new color block)
       if (rowText.includes('PO NO=')) {
-        // Save previous color if it has data for our line
-        if (currentColor && currentColor.inputTotal > 0) {
+        // Save previous color if it has data
+        if (currentColor && (currentColor.inputTotal > 0 || currentColor.outputTotal > 0)) {
           colors.push({ ...currentColor });
         }
         
-        // Extract PO numbers
-        const poMatch = rowText.match(/PO NO=(.+)$/);
-        currentColor = {
-          color: '',
-          poNo: poMatch ? poMatch[1].trim() : '',
-          sizes: [],
-          inputTotal: 0,
-          outputTotal: 0,
-          lineWip: 0,
-          rejection: 0,
-        };
+        // Extract PO number
+        const poMatch = rowText.match(/PO NO=\s*([^\s,]+)/);
+        poNo = poMatch ? poMatch[1] : '';
+        
+        // Reset for new color
+        currentColor = null;
         colorQtyTotal = 0;
-        inColorBlock = true;
+        sizes = [];
         return;
       }
 
-      if (!inColorBlock || !currentColor) return;
-
-      // Check for color name row (first cell with rowspan)
-      if (cells.length > 0) {
+      // Check for color name row (colspan=2)
+      if (cells.length >= 2) {
         const firstCell = $(cells[0]);
-        const rowspan = firstCell.attr('rowspan');
-        if ((rowspan === '3' || rowspan === '2') && !currentColor.color) {
-          const colorText = firstCell.text().trim();
-          if (colorText && !colorText.includes('Size') && !colorText.includes('Total')) {
-            currentColor.color = colorText;
+        const colspan = firstCell.attr('colspan');
+        
+        if (colspan === '2' && cells.length >= 3) {
+          const colorText = firstCell.find('b').text().trim() || firstCell.text().trim();
+          
+          if (colorText && !colorText.includes('Size') && !colorText.includes('Color Qty') && !colorText.includes('Total')) {
+            // This is color name row
+            currentColor = {
+              color: colorText,
+              poNo: poNo,
+              sizes: [],
+              inputTotal: 0,
+              outputTotal: 0,
+              lineWip: 0,
+              rejection: 0,
+            };
+            
+            // Extract sizes from this row
+            sizes = [];
+            for (let i = 2; i < cells.length; i++) {
+              const $cell = $(cells[i]);
+              if ($cell.find('b').length > 0) {
+                const sizeText = $cell.find('b').text().trim();
+                if (sizeText && sizeText !== 'Size' && sizeText !== 'Total' && sizeText !== 'Remarks') {
+                  sizes.push(sizeText);
+                }
+              }
+            }
           }
         }
       }
 
-      // Check for Color Qty row - TAKE TOTAL FROM LAST BOLD CELL
+      if (!currentColor) return;
+
+      // Check for Color Qty row - extract Order Qty from Total column
       if (rowText.includes('Color Qty')) {
-        // Find all bold cells with numbers
         const boldNums: number[] = [];
+        const isTotalColumn: boolean[] = [];
+        
         cells.each((_, cell) => {
           const $cell = $(cell);
           if ($cell.find('b').length > 0) {
@@ -483,94 +509,102 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
             const num = parseNum(text);
             if (!isNaN(num) && text) {
               boldNums.push(num);
+              // Check if this cell says "Total"
+              const prevCell = $cell.prev();
+              isTotalColumn.push(prevCell.find('b').text().includes('Total'));
             }
           }
         });
         
-        // Last bold number is the Total (Order Qty)
-        if (boldNums.length > 0) {
-          colorQtyTotal = boldNums[boldNums.length - 1];
+        // Find Order Qty - it's the value where previous cell says "Total"
+        // Pattern: ...sizes..., <b>Total</b>, <b>12218</b> (this is order qty)
+        if (boldNums.length > sizes.length) {
+          colorQtyTotal = boldNums[sizes.length]; // Position after size values
         }
         return;
       }
 
-      // Check for line number row that matches our target
-      const lineCell = cells.length >= 3 ? $(cells[2]).text().trim().replace(/\s+/g, '') : '';
-      if (lineCell === targetLine.replace(/\s+/g, '')) {
-        // This row contains our line number
+      // Check for line data rows - THIS IS WHERE WE GET THE ACTUAL DATA
+      const lineCell = cells.length >= 2 ? $(cells[1]).text().trim().replace(/\s+/g, '').replace(/&nbsp;/g, '') : '';
+      const cleanTargetLine = targetLine.replace(/\s+/g, '');
+      
+      if (lineCell === cleanTargetLine) {
+        // Found the target line row!
         unit = $(cells[0]).text().trim();
-        item = $(cells[1]).text().trim();
-
-        // Find the Total column - it's the cell with red border or one of the last bold cells
-        let foundInputTotal = false;
+        
+        // Extract all numbers from this row
+        const nums: number[] = [];
+        const hasRedBorder: boolean[] = [];
         
         cells.each((i, cell) => {
           const $cell = $(cell);
           const style = $cell.attr('style') || '';
+          const text = $cell.text().trim();
+          const num = parseNum(text);
           
-          // Input Total has red border
-          if (style.includes('border-right: 2px solid red') || style.includes('border-right:2px solid red')) {
-            const text = $cell.text().trim();
-            currentColor!.inputTotal = parseNum(text);
-            foundInputTotal = true;
-          }
+          // Skip first two cells (unit, line) and non-numeric cells
+          if (i < 2 || text === '' || isNaN(num)) return;
+          
+          nums.push(num);
+          hasRedBorder.push(style.includes('border-right: 2px solid red') || style.includes('border-right:2px solid red'));
         });
 
-        if (foundInputTotal) {
-          // Set Order Qty from Color Qty Total we collected earlier
-          currentColor!.sizes = [{ 
-            size: 'Total', 
-            colorQty: colorQtyTotal, 
-            inputQty: 0, 
-            outputQty: 0 
-          }];
-
-          // Now find Output, WIP, Rejection from the last 3 strong/bold cells
-          const boldCells: number[] = [];
-          cells.each((i, cell) => {
-            const $cell = $(cell);
-            const hasStrong = $cell.find('strong').length > 0 || $cell.find('b').length > 0;
-            const text = $cell.text().trim();
-            const num = parseNum(text);
-            
-            if (hasStrong && !isNaN(num) && text && i > 2) { // Skip first 3 columns (unit, item, line)
-              boldCells.push(num);
-            }
-          });
-
-          // Last 3 bold cells should be: Output, WIP, Rejection
-          if (boldCells.length >= 3) {
-            const len = boldCells.length;
-            currentColor!.outputTotal = boldCells[len - 3];
-            currentColor!.lineWip = boldCells[len - 2];
-            currentColor!.rejection = boldCells[len - 1];
-          } else if (boldCells.length === 2) {
-            // Sometimes only 2 values: WIP and Rejection (output might be same as input)
-            currentColor!.outputTotal = currentColor!.inputTotal;
-            currentColor!.lineWip = boldCells[0];
-            currentColor!.rejection = boldCells[1];
+        // Find Input Total (cell with red border)
+        let inputTotalIndex = -1;
+        for (let i = 0; i < hasRedBorder.length; i++) {
+          if (hasRedBorder[i]) {
+            inputTotalIndex = i;
+            break;
           }
         }
+
+        if (inputTotalIndex >= 0) {
+          const inputTotal = nums[inputTotalIndex];
+          
+          // Output Total is after red border + number of sizes
+          // Pattern: [sizes input...] INPUT_TOTAL (red) [sizes output...] OUTPUT_TOTAL
+          const outputTotalIndex = inputTotalIndex + 1 + sizes.length;
+          const outputTotal = outputTotalIndex < nums.length ? nums[outputTotalIndex] : 0;
+          
+          // WIP and Rejection are the last 1-2 values
+          // Pattern: ... OUTPUT_TOTAL WIP [REJECTION]
+          const wip = outputTotalIndex + 1 < nums.length ? nums[outputTotalIndex + 1] : 0;
+          const rejection = outputTotalIndex + 2 < nums.length ? nums[outputTotalIndex + 2] : 0;
+          
+          currentColor.inputTotal = inputTotal;
+          currentColor.outputTotal = outputTotal;
+          currentColor.lineWip = wip;
+          currentColor.rejection = rejection;
+          
+          // Store Order Qty
+          currentColor.sizes = [{ 
+            size: 'Total', 
+            colorQty: colorQtyTotal, 
+            inputQty: inputTotal, 
+            outputQty: outputTotal 
+          }];
+        }
+        
         return;
       }
 
-      // Check for Color Total row (end of color block)
+      // If we see Color Total row and current color has data, save it
       if (rowText.includes('Color Total')) {
-        if (currentColor && currentColor.inputTotal > 0) {
+        if (currentColor && (currentColor.inputTotal > 0 || currentColor.outputTotal > 0)) {
           colors.push({ ...currentColor });
+          currentColor = null;
+          colorQtyTotal = 0;
         }
-        currentColor = null;
-        inColorBlock = false;
-        colorQtyTotal = 0;
       }
     });
 
-    // Push last color if exists and has data
-    if (currentColor && currentColor.inputTotal > 0) {
-      colors.push(currentColor);
+    // Save last color if exists
+    if (currentColor && (currentColor.inputTotal > 0 || currentColor.outputTotal > 0)) {
+      colors.push({ ...currentColor });
     }
 
     if (colors.length === 0) {
+      console.error('[Sewing I/O] No colors found for line', targetLine);
       return null;
     }
 
@@ -581,6 +615,9 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
       lineWip: colors.reduce((sum, c) => sum + c.lineWip, 0),
       rejection: colors.reduce((sum, c) => sum + c.rejection, 0),
     };
+
+    console.log(`[Sewing I/O] Parsed ${colors.length} colors for line ${targetLine}:`, 
+      colors.map(c => `${c.color}: Order=${c.sizes[0]?.colorQty}, Input=${c.inputTotal}, Output=${c.outputTotal}, WIP=${c.lineWip}, Rejection=${c.rejection}`));
 
     return {
       unit: unit || 'N/A',
