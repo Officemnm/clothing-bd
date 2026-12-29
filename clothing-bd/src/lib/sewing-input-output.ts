@@ -598,32 +598,33 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
         const color = currentColor;
         if (color !== null) {
           // If this color has inputTotal > 0, it means we found data for our target line
-          // Now extract rejection from Color Total row
+          // Now extract WIP and rejection from Color Total row
           if (color.inputTotal > 0) {
-            // Extract all numbers from Color Total row
+            // Find all numbers in Color Total row (not in first 3 cells)
             const nums: number[] = [];
+            
             cells.each((i, cell) => {
+              if (i < 3) return; // Skip first 3 cells
               const $cell = $(cell);
               const text = $cell.text().trim();
               const num = parseNum(text);
               
-              // Skip non-numeric cells
-              if (text === '' || text === 'Color Total' || isNaN(num)) return;
-              
-              nums.push(num);
-            });
-
-            // Pattern in Color Total row:
-            // [Size values input...] INPUT_TOTAL [Size values output...] OUTPUT_TOTAL WIP [REJECTION]
-            // Rejection might be the last value after WIP
-            const numSizes = sizes.length;
-            
-            if (nums.length >= (numSizes * 2) + 3) {
-              // Try to get rejection - it's after: numSizes inputs + input total + numSizes outputs + output total + WIP
-              const rejectionIndex = numSizes + 1 + numSizes + 2; // +1 for input total, +2 for output total and WIP
-              if (rejectionIndex < nums.length) {
-                color.rejection = nums[rejectionIndex];
+              if (text !== '' && text !== 'Color Total' && !isNaN(num)) {
+                nums.push(num);
               }
+            });
+            
+            // Last 2 numbers should be WIP and Rejection (or just WIP if no rejection column)
+            if (nums.length >= 2) {
+              const potentialWip = nums[nums.length - 2];
+              const potentialRejection = nums[nums.length - 1];
+              
+              // Check if last value could be rejection (usually smaller than WIP)
+              // If WIP already set from line row, use that; otherwise use Color Total
+              if (color.lineWip === 0) {
+                color.lineWip = potentialWip;
+              }
+              color.rejection = potentialRejection;
             }
           }
           
