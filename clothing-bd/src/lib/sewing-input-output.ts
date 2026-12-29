@@ -499,33 +499,34 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
 
       // Check for Color Qty row - extract Order Qty from Total column
       if (rowText.includes('Color Qty')) {
-        // Find the <b>Total</b> cell, then next cell has the value
-        let foundTotalLabel = false;
+        // In Color Qty row, all values are in <b> tags
+        // Pattern: <b>Color Qty</b>, <b>size1</b>, <b>size2</b>, ..., <b>Total_Input</b>, <b>size1</b>, ..., <b>Total_Output</b>
+        // We need the FIRST total (after input sizes)
+        
+        const boldValues: number[] = [];
         
         cells.each((i, cell) => {
           const $cell = $(cell);
           const $bold = $cell.find('b');
           
           if ($bold.length > 0) {
-            const boldText = $bold.text().trim();
+            const text = $bold.text().trim();
+            const num = parseNum(text);
             
-            // If this cell says "Total", next cell should have the order qty
-            if (boldText === 'Total') {
-              foundTotalLabel = true;
-              // Next cell should have the Total value
-              if (i + 1 < cells.length) {
-                const $nextCell = $(cells[i + 1]);
-                const nextBold = $nextCell.find('b');
-                if (nextBold.length > 0) {
-                  const totalText = nextBold.text().trim();
-                  colorQtyTotal = parseNum(totalText);
-                  console.log(`[Color Qty] Found Order Qty: ${colorQtyTotal} for ${currentColor?.color}`);
-                }
-              }
-              return false; // break
+            // Skip "Color Qty" text, only collect numbers
+            if (!isNaN(num) && text !== '' && text !== 'Color Qty') {
+              boldValues.push(num);
             }
           }
         });
+        
+        // The Order Qty is at position = sizes.length (after all size values, before output sizes)
+        // Pattern: [size1, size2, ..., sizeN, TOTAL, size1, size2, ..., sizeN, TOTAL]
+        //          [0,     1,     ..., N-1,   N,     N+1,   N+2,   ..., 2N,   2N+1]
+        if (boldValues.length > sizes.length) {
+          colorQtyTotal = boldValues[sizes.length];
+          console.log(`[Color Qty] Order Qty = ${colorQtyTotal} (from position ${sizes.length} of ${boldValues.length} values)`);
+        }
         
         return;
       }
