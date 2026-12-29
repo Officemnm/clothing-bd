@@ -52,7 +52,6 @@ export default function SewingInputOutputReportPage() {
     setLines([]);
     setMeta(null);
     setSelectedLine(null);
-    setLineDetail(null);
 
     try {
       const response = await fetch('/api/sewing-input-output', {
