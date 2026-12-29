@@ -532,10 +532,12 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
         // Found the target line row!
         unit = $(cells[0]).text().trim();
         
+        console.log(`[DEBUG] Found line ${lineCell} for color ${currentColor.color}, cells: ${cells.length}, sizes: ${sizes.length}`);
+        
         // Extract all numbers and check for red border
         // Skip first 3 cells: Unit, Line, Empty size column
         const nums: number[] = [];
-        const cellsWithBorder: { value: number; hasRedBorder: boolean; index: number }[] = [];
+        const cellsWithBorder: { value: number; hasRedBorder: boolean; index: number; cellIndex: number }[] = [];
         
         for (let i = 3; i < cells.length; i++) {
           const $cell = $(cells[i]);
@@ -549,8 +551,11 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
           const hasRedBorder = style.includes('border-right: 2px solid red') || style.includes('border-right:2px solid red');
           
           nums.push(num);
-          cellsWithBorder.push({ value: num, hasRedBorder, index: nums.length - 1 });
+          cellsWithBorder.push({ value: num, hasRedBorder, index: nums.length - 1, cellIndex: i });
         }
+
+        console.log(`[DEBUG] Extracted ${nums.length} numbers:`, nums);
+        console.log(`[DEBUG] Red border cells:`, cellsWithBorder.filter(c => c.hasRedBorder));
 
         // Find Input Total (cell with red border)
         let inputTotal = 0;
@@ -560,6 +565,7 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
           if (cell.hasRedBorder) {
             inputTotal = cell.value;
             inputTotalIndex = cell.index;
+            console.log(`[DEBUG] Found Input Total at index ${inputTotalIndex}: ${inputTotal}`);
             break;
           }
         }
@@ -572,6 +578,9 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
           
           // WIP is the next value after Output Total
           const wip = outputTotalIndex + 1 < nums.length ? nums[outputTotalIndex + 1] : 0;
+          
+          console.log(`[DEBUG] Output Total index: ${outputTotalIndex}, value: ${outputTotal}`);
+          console.log(`[DEBUG] WIP index: ${outputTotalIndex + 1}, value: ${wip}`);
           
           currentColor.inputTotal = inputTotal;
           currentColor.outputTotal = outputTotal;
@@ -587,6 +596,8 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
           }];
           
           console.log(`[Sewing I/O] Line ${targetLine} ${currentColor.color}: Input=${inputTotal}, Output=${outputTotal}, WIP=${wip}, Order=${colorQtyTotal}`);
+        } else {
+          console.log(`[DEBUG] No red border found or currentColor is null`);
         }
         
         return;
