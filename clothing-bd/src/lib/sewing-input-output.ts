@@ -528,7 +528,7 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
       const lineCell = cells.length >= 2 ? $(cells[1]).text().trim().replace(/\s+/g, '').replace(/&nbsp;/g, '') : '';
       const cleanTargetLine = targetLine.replace(/\s+/g, '');
       
-      if (lineCell === cleanTargetLine) {
+      if (lineCell === cleanTargetLine && currentColor !== null) {
         // Found the target line row!
         unit = $(cells[0]).text().trim();
         
@@ -558,7 +558,7 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
           }
         }
 
-        if (inputTotalIndex >= 0) {
+        if (inputTotalIndex >= 0 && currentColor !== null) {
           const inputTotal = nums[inputTotalIndex];
           
           // Output Total is after red border + number of sizes
@@ -590,7 +590,7 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
 
       // If we see Color Total row and current color has data, save it
       if (rowText.includes('Color Total')) {
-        if (currentColor && (currentColor.inputTotal > 0 || currentColor.outputTotal > 0)) {
+        if (currentColor !== null && (currentColor.inputTotal > 0 || currentColor.outputTotal > 0)) {
           colors.push({ ...currentColor });
           currentColor = null;
           colorQtyTotal = 0;
@@ -599,7 +599,7 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
     });
 
     // Save last color if exists
-    if (currentColor && (currentColor.inputTotal > 0 || currentColor.outputTotal > 0)) {
+    if (currentColor !== null && (currentColor.inputTotal > 0 || currentColor.outputTotal > 0)) {
       colors.push({ ...currentColor });
     }
 
