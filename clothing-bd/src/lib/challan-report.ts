@@ -10,7 +10,7 @@
 import { getValidERPCookie } from './erp-cookie';
 
 // ERP URL from environment variable
-const ERP_CHALLAN_REPORT_URL = process.env.ERP_CHALLAN_REPORT_URL;
+const ERP_CHALLAN_REPORT_URL = process.env.ERP_CHALLAN_REPORT_URL || 'http://180.92.235.190:8022/erp/production/reports/requires/challan_report_controller.php';
 
 export interface ChallanData {
   challanNo: string;

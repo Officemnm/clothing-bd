@@ -26,7 +26,7 @@ export async function fetchClosingReportData(internalRefNo: string): Promise<Rep
   const cookies = await getAuthenticatedSession();
   if (!cookies) return null;
 
-  const reportUrl = process.env.ERP_REPORT_URL!;
+  const reportUrl = process.env.ERP_REPORT_URL || process.env.ERP_CLOSING_REPORT_URL || 'http://180.92.235.190:8022/erp/production/reports/requires/closing_report_controller.php';
   const years = ['2026', '2025', '2024', '2023'];
   const companyIds = [1, 2, 3, 4, 5];
   // Try with location '2' first, then fallback to '0' if no data found
