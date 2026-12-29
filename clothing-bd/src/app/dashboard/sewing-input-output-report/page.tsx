@@ -89,7 +89,7 @@ export default function SewingInputOutputReportPage() {
       lineNo: line,
     });
     
-    router.push(`/dashboard/sewing-input-output-preview?${params.toString()}`);
+    router.push(`/sewing-input-output-preview?${params.toString()}`);
   };
 
   return (
