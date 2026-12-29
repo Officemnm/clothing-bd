@@ -46,6 +46,11 @@ interface LineDetailData {
     lineWip: number;
     rejection: number;
   };
+  meta?: {
+    jobNo: string;
+    style: string;
+    buyer: string;
+  };
 }
 
 interface SewingInputOutputResult {
@@ -347,10 +352,9 @@ function parseLineSummary(htmlContent: string, bookingNo: string): SewingInputOu
  * Fetch detailed data for a specific line
  */
 export async function fetchLineDetail(bookingNo: string, lineNo: string): Promise<LineDetailData | null> {
-  // First get the full HTML
+  // First get the full HTML to extract meta
   const result = await fetchSewingInputOutputLines(bookingNo);
-  if (!result) return null;
-
+  
   const cookies = await getAuthenticatedSession();
   if (!cookies) return null;
 
@@ -386,6 +390,14 @@ export async function fetchLineDetail(bookingNo: string, lineNo: string): Promis
         const text = await response.text();
         const detailData = parseLineDetail(text, lineNo);
         if (detailData) {
+          // Add meta data from result if available
+          if (result?.meta) {
+            detailData.meta = {
+              jobNo: result.meta.jobNo,
+              style: result.meta.style,
+              buyer: result.meta.buyer,
+            };
+          }
           return detailData;
         }
       }

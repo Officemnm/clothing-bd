@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChartBarIcon,
@@ -33,6 +34,7 @@ interface MetaData {
 }
 
 export default function SewingInputOutputReportPage() {
+  const router = useRouter();
   const [bookingNo, setBookingNo] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -78,16 +80,16 @@ export default function SewingInputOutputReportPage() {
     }
   };
 
-  const handleLineSelect = async (line: string) => {
+  const handleLineSelect = (line: string) => {
     setSelectedLine(line);
     
-    // Redirect to preview page with booking and line data
+    // Use Next.js router for client-side navigation (no page reload)
     const params = new URLSearchParams({
       bookingNo: bookingNo.trim(),
       lineNo: line,
     });
     
-    window.location.href = `/dashboard/sewing-input-output-preview?${params.toString()}`;
+    router.push(`/dashboard/sewing-input-output-preview?${params.toString()}`);
   };
 
   return (
