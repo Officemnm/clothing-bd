@@ -359,12 +359,16 @@ export default function SewingInputOutputPreviewPage() {
 
             {/* Summary Section */}
             <div className="p-4 border-b border-gray-300 bg-white">
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-5 gap-3">
                 {[
+                  { label: 'Total Order Qty', value: lineDetail.colors.reduce((sum, c) => {
+                    const orderQty = c.sizes?.reduce((s, sz) => s + sz.colorQty, 0) || 0;
+                    return sum + orderQty;
+                  }, 0), bg: 'bg-purple-50', border: 'border-purple-200' },
                   { label: 'Total Input', value: lineDetail.grandTotal.inputTotal, bg: 'bg-blue-50', border: 'border-blue-200' },
                   { label: 'Total Output', value: lineDetail.grandTotal.outputTotal, bg: 'bg-green-50', border: 'border-green-200' },
-                  { label: 'Total WIP', value: lineDetail.grandTotal.lineWip, bg: 'bg-yellow-50', border: 'border-yellow-200' },
                   { label: 'Total Rejection', value: lineDetail.grandTotal.rejection, bg: 'bg-red-50', border: 'border-red-200' },
+                  { label: 'Total WIP', value: lineDetail.grandTotal.lineWip, bg: 'bg-yellow-50', border: 'border-yellow-200' },
                 ].map((item, i) => (
                   <div key={i} className={`${item.bg} border ${item.border} rounded-lg px-4 py-3 shadow-sm text-center`}>
                     <p className="text-[10px] text-black uppercase tracking-wide font-medium mb-1">{item.label}</p>
@@ -374,97 +378,85 @@ export default function SewingInputOutputPreviewPage() {
               </div>
             </div>
 
-            {/* Color-wise Tables */}
+            {/* Color-wise Table */}
             <div className="p-1">
-              {lineDetail.colors.map((color, idx) => (
-                <div key={idx} className="mb-1" style={{ border: '1px solid black', borderRadius: '2px', overflow: 'hidden' }}>
-                  {/* Color Header */}
-                  <div className="px-2 py-1 text-sm font-bold uppercase text-black" style={{ backgroundColor: '#fecaca', borderBottom: '1px solid black' }}>
-                    {color.color}
-                    <span className="text-xs font-normal ml-2 text-gray-700">
-                      (PO: {color.poNo})
-                    </span>
-                  </div>
-
-                  {/* Table */}
-                  {color.sizes && color.sizes.length > 0 ? (
-                    <table className="w-full" style={{ borderCollapse: 'collapse' }}>
-                      <thead>
-                        <tr className="bg-gray-200">
-                          <th className="text-left font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>SIZE</th>
-                          {color.sizes.map((s, i) => (
-                            <th key={i} className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>{s.size}</th>
-                          ))}
-                          <th className="text-center font-bold text-black bg-gray-300 text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>TOTAL</th>
+              <div style={{ border: '1px solid black', borderRadius: '2px', overflow: 'hidden' }}>
+                <table className="w-full" style={{ borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr className="bg-gray-200">
+                      <th className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>Color</th>
+                      <th className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>Line No</th>
+                      <th className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>Order Qty</th>
+                      <th className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>Sewing Input</th>
+                      <th className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>Sewing Output</th>
+                      <th className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>Rejection</th>
+                      <th className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>WIP</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lineDetail.colors.map((color, idx) => {
+                      // Calculate total order qty from sizes
+                      const totalOrderQty = color.sizes?.reduce((sum, s) => sum + s.colorQty, 0) || 0;
+                      
+                      return (
+                        <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                          <td className="font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                            {color.color}
+                            {color.poNo && (
+                              <div className="text-xs font-normal text-gray-600 mt-0.5">
+                                PO: {color.poNo}
+                              </div>
+                            )}
+                          </td>
+                          <td className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                            {lineDetail.line}
+                          </td>
+                          <td className="text-center font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                            {totalOrderQty > 0 ? totalOrderQty.toLocaleString() : '-'}
+                          </td>
+                          <td className="text-center font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                            {color.inputTotal.toLocaleString()}
+                          </td>
+                          <td className="text-center font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                            {color.outputTotal.toLocaleString()}
+                          </td>
+                          <td className={`text-center font-semibold text-black text-sm ${color.rejection > 0 ? 'bg-red-200' : ''}`} style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                            {color.rejection}
+                          </td>
+                          <td className={`text-center font-bold text-black text-sm ${color.lineWip > 0 ? 'bg-yellow-200' : color.lineWip < 0 ? 'bg-green-200' : ''}`} style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                            {color.lineWip}
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {/* Color Qty */}
-                        <tr className="bg-gray-50">
-                          <td className="font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>Color Qty</td>
-                          {color.sizes.map((s, i) => (
-                            <td key={i} className="text-center font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>{s.colorQty > 0 ? s.colorQty.toLocaleString() : '-'}</td>
-                          ))}
-                          <td className="text-center font-bold text-black bg-gray-100 text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>-</td>
-                        </tr>
-                        {/* Input Qty */}
-                        <tr>
-                          <td className="font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>Input Qty</td>
-                          {color.sizes.map((s, i) => (
-                            <td key={i} className="text-center font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>{s.inputQty > 0 ? s.inputQty.toLocaleString() : s.inputQty}</td>
-                          ))}
-                          <td className="text-center font-bold text-black bg-gray-50 text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>{color.inputTotal.toLocaleString()}</td>
-                        </tr>
-                        {/* Output Qty */}
-                        <tr>
-                          <td className="font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>Output Qty</td>
-                          {color.sizes.map((s, i) => (
-                            <td key={i} className="text-center font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>{s.outputQty > 0 ? s.outputQty.toLocaleString() : s.outputQty}</td>
-                          ))}
-                          <td className="text-center font-bold text-black bg-gray-50 text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>{color.outputTotal.toLocaleString()}</td>
-                        </tr>
-                        {/* WIP */}
-                        <tr>
-                          <td className="font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>WIP</td>
-                          {color.sizes.map((s, i) => (
-                            <td key={i} className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>-</td>
-                          ))}
-                          <td className={`text-center font-bold text-black text-sm ${color.lineWip > 0 ? 'bg-yellow-200' : 'bg-gray-100'}`} style={{ border: '0.5px solid black', padding: '2px 4px' }}>{color.lineWip}</td>
-                        </tr>
-                        {/* Rejection */}
-                        <tr>
-                          <td className="font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>Rejection</td>
-                          {color.sizes.map((s, i) => (
-                            <td key={i} className="text-center font-semibold text-black text-sm" style={{ border: '0.5px solid black', padding: '2px 4px' }}>-</td>
-                          ))}
-                          <td className={`text-center font-bold text-black text-sm ${color.rejection > 0 ? 'bg-red-200' : 'bg-gray-50'}`} style={{ border: '0.5px solid black', padding: '2px 4px' }}>{color.rejection}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  ) : (
-                    <div className="p-4 bg-gray-50">
-                      <div className="grid grid-cols-4 gap-3 text-sm">
-                        <div>
-                          <p className="text-xs text-gray-600">Input</p>
-                          <p className="font-bold text-black">{color.inputTotal.toLocaleString()}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-600">Output</p>
-                          <p className="font-bold text-black">{color.outputTotal.toLocaleString()}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-600">WIP</p>
-                          <p className="font-bold text-black">{color.lineWip}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-600">Rejection</p>
-                          <p className="font-bold text-black">{color.rejection}</p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
+                      );
+                    })}
+                    
+                    {/* Total Row */}
+                    <tr className="bg-gray-300">
+                      <td colSpan={2} className="text-center font-bold text-black text-sm uppercase" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                        Grand Total
+                      </td>
+                      <td className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                        {lineDetail.colors.reduce((sum, c) => {
+                          const orderQty = c.sizes?.reduce((s, sz) => s + sz.colorQty, 0) || 0;
+                          return sum + orderQty;
+                        }, 0).toLocaleString()}
+                      </td>
+                      <td className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                        {lineDetail.grandTotal.inputTotal.toLocaleString()}
+                      </td>
+                      <td className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                        {lineDetail.grandTotal.outputTotal.toLocaleString()}
+                      </td>
+                      <td className={`text-center font-bold text-black text-sm ${lineDetail.grandTotal.rejection > 0 ? 'bg-red-300' : ''}`} style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                        {lineDetail.grandTotal.rejection}
+                      </td>
+                      <td className={`text-center font-bold text-black text-sm ${lineDetail.grandTotal.lineWip > 0 ? 'bg-yellow-300' : lineDetail.grandTotal.lineWip < 0 ? 'bg-green-300' : ''}`} style={{ border: '0.5px solid black', padding: '4px 6px' }}>
+                        {lineDetail.grandTotal.lineWip}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             {/* Footer */}
