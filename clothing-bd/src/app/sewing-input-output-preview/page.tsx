@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { toPng } from 'html-to-image';
@@ -48,7 +48,7 @@ interface UserData {
   role: string;
 }
 
-export default function SewingInputOutputPreviewPage() {
+function SewingInputOutputPreviewContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [lineDetail, setLineDetail] = useState<LineDetailData | null>(null);
@@ -416,5 +416,29 @@ export default function SewingInputOutputPreviewPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function SewingInputOutputPreviewPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-white/80 backdrop-blur-sm">
+        <div className="relative w-12 h-12">
+          <motion.div className="absolute inset-0 rounded-full border-[3px] border-slate-200" />
+          <motion.div
+            className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-rose-500"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+          />
+          <motion.div
+            className="absolute inset-1 rounded-full border-[3px] border-transparent border-b-pink-300"
+            animate={{ rotate: -360 }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
+          />
+        </div>
+      </div>
+    }>
+      <SewingInputOutputPreviewContent />
+    </Suspense>
   );
 }
