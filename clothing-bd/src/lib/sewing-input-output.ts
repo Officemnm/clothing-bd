@@ -203,121 +203,121 @@ function parseLineSummary(htmlContent: string, bookingNo: string): SewingInputOu
       });
     });
 
-    // Find lines from main data table
+    // Find lines from the line_wise section (more reliable)
     const lines: LineData[] = [];
     const seenLines = new Set<string>();
 
-    // Look for rows with accordion class or data rows
-    $('table.rpt_table tbody tr').each((_, tr) => {
-      const $tr = $(tr);
+    // Look in the line_wise table (after <!-- for line wise excel -->)
+    const lineWiseSection = htmlContent.split('<!-- ======================= for line wise excel ====================== -->')[1];
+    
+    if (lineWiseSection) {
+      const $lineWise = cheerio.load(lineWiseSection);
       
-      // Skip header rows and color info rows
-      if ($tr.find('th').length > 0) return;
-      if ($tr.attr('class')?.includes('panel')) return;
-      if ($tr.text().includes('PO NO=')) return;
-      if ($tr.text().includes('Color Qty')) return;
-      if ($tr.text().includes('Qc Pass Qty')) return;
-      if ($tr.text().includes('Color Total')) return;
-      if ($tr.text().includes('Job Total')) return;
-
-      const cells = $tr.find('td');
-      if (cells.length < 10) return;
-
-      // Extract unit, item, line
-      let unit = $(cells[0]).text().trim();
-      let item = $(cells[1]).text().trim();
-      let line = $(cells[2]).text().trim();
-
-      // Skip if no line number
-      if (!line || line === '') return;
-      
-      // Clean line number (remove extra text)
-      line = line.replace(/\s+/g, '').trim();
-      
-      // Create unique key
-      const lineKey = `${unit}-${line}`;
-      if (seenLines.has(lineKey)) return;
-
-      // Find input total and output total
-      // Structure: Unit | Item | Line | Send Qty | ...sizes... | Input Total | ...sizes... | Output Total | WIP | Rejection | Remarks
-      let inputTotal = 0;
-      let outputTotal = 0;
-      let lineWip = 0;
-      let rejection = 0;
-
-      // Find the red-bordered cell (Input Total)
-      cells.each((i, cell) => {
-        const $cell = $(cell);
-        const style = $cell.attr('style') || '';
-        const text = $cell.text().trim();
+      // Find all rows in table_bodys
+      $lineWise('table#table_bodys tbody tr, table.rpt_table tbody tr').each((_, tr) => {
+        const $tr = $lineWise(tr);
         
-        if (style.includes('border-right: 2px solid red')) {
-          inputTotal = parseNum(text);
-        }
-      });
+        // Skip header rows, color header rows, and summary rows
+        if ($tr.text().includes('PO NO=')) return;
+        if ($tr.text().includes('Color Qty')) return;
+        if ($tr.text().includes('Color Total')) return;
+        if ($tr.text().includes('Job Total')) return;
+        if ($tr.text().includes('Grand Total')) return;
+        if ($tr.find('th').length > 0) return;
+        if ($tr.find('b').length > 2) return; // Color header rows have multiple <b> tags
 
-      // Output total is a few cells after input total
-      // Try to find output total (should be bold and before WIP)
-      let foundInputTotal = false;
-      cells.each((i, cell) => {
-        const $cell = $(cell);
-        const style = $cell.attr('style') || '';
+        const cells = $tr.find('td');
+        if (cells.length < 10) return;
+
+        // Pattern: <td><p>&nbsp;UNIT</p></td><td>&nbsp;LINE</td><td></td>...numbers...
+        const unit = $lineWise(cells[0]).text().trim();
+        const lineCell = $lineWise(cells[1]).text().trim();
         
-        if (style.includes('border-right: 2px solid red')) {
-          foundInputTotal = true;
-          return;
-        }
+        // Skip if unit or line is empty
+        if (!unit || !lineCell) return;
         
-        if (foundInputTotal && !outputTotal) {
-          const nextCells = cells.slice(i, i + 10);
-          nextCells.each((j, nextCell) => {
-            const $next = $(nextCell);
-            const text = $next.text().trim();
-            const hasStrong = $next.find('strong').length > 0 || $next.html()?.includes('<strong>');
+        // Clean line number (remove &nbsp; and extra spaces)
+        const line = lineCell.replace(/\s+/g, '').replace(/&nbsp;/g, '').trim();
+        
+        // Skip if line doesn't look like a line number
+        if (line.length === 0 || line.length > 5) return;
+        
+        // Create unique key
+        const lineKey = `${unit}-${line}`;
+        if (seenLines.has(lineKey)) return;
+
+        // Find input total (cell with border-right: 2px solid red)
+        let inputTotal = 0;
+        let outputTotal = 0;
+        let lineWip = 0;
+        let rejection = 0;
+
+        cells.each((i, cell) => {
+          const $cell = $lineWise(cell);
+          const style = $cell.attr('style') || '';
+          const text = $cell.text().trim();
+          
+          if (style.includes('border-right: 2px solid red')) {
+            inputTotal = parseNum(text);
+          }
+        });
+
+        // Output total is the next <strong> cell after input total
+        let foundInput = false;
+        cells.each((i, cell) => {
+          const $cell = $lineWise(cell);
+          const style = $cell.attr('style') || '';
+          
+          if (style.includes('border-right: 2px solid red')) {
+            foundInput = true;
+            return;
+          }
+          
+          if (foundInput) {
+            const text = $cell.text().trim();
+            const hasStrong = $cell.find('strong').length > 0 || $cell.html()?.includes('<strong>');
             
-            if (hasStrong && text && !isNaN(parseNum(text)) && parseNum(text) > 0) {
-              if (!outputTotal) {
+            if (hasStrong && text && !isNaN(parseNum(text)) && parseNum(text) >= 0) {
+              if (!outputTotal && outputTotal === 0) {
                 outputTotal = parseNum(text);
-              } else if (!lineWip) {
+              } else if (lineWip === 0 && outputTotal > 0) {
                 lineWip = parseNum(text);
-              } else if (!rejection) {
-                rejection = parseNum(text);
+                return false; // stop after WIP
               }
             }
-          });
-          return false; // break
-        }
-      });
-
-      // WIP and Rejection are the last 2 numeric cells
-      const lastCells = cells.slice(-3);
-      let nums: number[] = [];
-      lastCells.each((_, cell) => {
-        const text = $(cell).text().trim();
-        const num = parseNum(text);
-        if (!isNaN(num) && text !== '') {
-          nums.push(num);
-        }
-      });
-      
-      if (nums.length >= 2) {
-        lineWip = nums[nums.length - 2];
-        rejection = nums[nums.length - 1];
-      }
-
-      if (inputTotal > 0 && outputTotal > 0) {
-        lines.push({
-          unit: unit || 'N/A',
-          line: line,
-          item: item || meta.item,
-          inputTotal,
-          outputTotal,
-          lineWip,
-          rejection,
+          }
         });
-        seenLines.add(lineKey);
-      }
-    });
+
+        // WIP is the second-to-last numeric cell, Rejection is not shown per line in line_wise
+        const lastCells = cells.slice(-2);
+        const nums: number[] = [];
+        lastCells.each((_, cell) => {
+          const text = $lineWise(cell).text().trim();
+          const num = parseNum(text);
+          if (!isNaN(num) && text !== '') {
+            nums.push(num);
+          }
+        });
+        
+        if (nums.length >= 1) {
+          lineWip = nums[0];
+        }
+
+        // Only add if we have valid data
+        if (inputTotal > 0 && line) {
+          lines.push({
+            unit: unit,
+            line: line,
+            item: meta.item || 'N/A',
+            inputTotal,
+            outputTotal,
+            lineWip,
+            rejection: 0, // Not available per line in summary
+          });
+          seenLines.add(lineKey);
+        }
+      });
+    }
 
     if (lines.length === 0) {
       return null;
