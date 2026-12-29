@@ -520,12 +520,21 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
           }
         });
         
-        // The Order Qty is at position = sizes.length (after all size values, before output sizes)
-        // Pattern: [size1, size2, ..., sizeN, TOTAL, size1, size2, ..., sizeN, TOTAL]
-        //          [0,     1,     ..., N-1,   N,     N+1,   N+2,   ..., 2N,   2N+1]
+        // The Order Qty is at position = sizes.length (the Total after all size values)
+        // But we need to account for the structure properly
+        // Actually the last bold value in the first half is the Input Total (Order Qty)
+        // Let's take the middle value: total values / 2 would be around the split point
+        
+        // Simple approach: If we have 2 sets of values (input + output), 
+        // the Total is at the middle point
+        const halfPoint = Math.floor(boldValues.length / 2);
+        
         if (boldValues.length > sizes.length) {
+          // Order Qty should be the value right after all input sizes
+          // That's at index = sizes.length (0-indexed)
           colorQtyTotal = boldValues[sizes.length];
-          console.log(`[Color Qty] Order Qty = ${colorQtyTotal} (from position ${sizes.length} of ${boldValues.length} values)`);
+          console.log(`[Color Qty] Sizes: ${sizes.length}, Bold values: ${boldValues.length}, Order Qty position: ${sizes.length}, Value: ${colorQtyTotal}`);
+          console.log(`[Color Qty] All bold values:`, boldValues);
         }
         
         return;
