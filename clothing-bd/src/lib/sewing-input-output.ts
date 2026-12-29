@@ -562,19 +562,20 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
           const inputTotal = nums[inputTotalIndex];
           
           // Output Total is after red border + number of sizes
-          // Pattern: [sizes input...] INPUT_TOTAL (red) [sizes output...] OUTPUT_TOTAL
+          // Pattern: [sizes input...] INPUT_TOTAL (red) [sizes output...] OUTPUT_TOTAL WIP
           const outputTotalIndex = inputTotalIndex + 1 + sizes.length;
           const outputTotal = outputTotalIndex < nums.length ? nums[outputTotalIndex] : 0;
           
-          // WIP and Rejection are the last 1-2 values
-          // Pattern: ... OUTPUT_TOTAL WIP [REJECTION]
+          // WIP is the next value after Output Total
           const wip = outputTotalIndex + 1 < nums.length ? nums[outputTotalIndex + 1] : 0;
-          const rejection = outputTotalIndex + 2 < nums.length ? nums[outputTotalIndex + 2] : 0;
+          
+          // Rejection is NOT in line row, we'll get it from Color Total row later
+          // For now set to 0
           
           currentColor.inputTotal = inputTotal;
           currentColor.outputTotal = outputTotal;
           currentColor.lineWip = wip;
-          currentColor.rejection = rejection;
+          currentColor.rejection = 0; // Will be updated from Color Total if needed
           
           // Store Order Qty
           currentColor.sizes = [{ 
@@ -588,10 +589,40 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
         return;
       }
 
-      // If we see Color Total row and current color has data, save it
+      // If we see Color Total row - we can get rejection from here if needed
       if (rowText.includes('Color Total')) {
-        if (currentColor !== null) {
-          const color = currentColor as ColorWiseData;
+        const color = currentColor;
+        if (color !== null) {
+          // If this color has inputTotal > 0, it means we found data for our target line
+          // Now extract rejection from Color Total row
+          if (color.inputTotal > 0) {
+            // Extract all numbers from Color Total row
+            const nums: number[] = [];
+            cells.each((i, cell) => {
+              const $cell = $(cell);
+              const text = $cell.text().trim();
+              const num = parseNum(text);
+              
+              // Skip non-numeric cells
+              if (text === '' || text === 'Color Total' || isNaN(num)) return;
+              
+              nums.push(num);
+            });
+
+            // Pattern in Color Total row:
+            // [Size values input...] INPUT_TOTAL [Size values output...] OUTPUT_TOTAL WIP [REJECTION]
+            // Rejection might be the last value after WIP
+            const numSizes = sizes.length;
+            
+            if (nums.length >= (numSizes * 2) + 3) {
+              // Try to get rejection - it's after: numSizes inputs + input total + numSizes outputs + output total + WIP
+              const rejectionIndex = numSizes + 1 + numSizes + 2; // +1 for input total, +2 for output total and WIP
+              if (rejectionIndex < nums.length) {
+                color.rejection = nums[rejectionIndex];
+              }
+            }
+          }
+          
           if (color.inputTotal > 0 || color.outputTotal > 0) {
             colors.push({ ...color });
           }
