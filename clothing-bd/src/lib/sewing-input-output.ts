@@ -532,45 +532,46 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
         // Found the target line row!
         unit = $(cells[0]).text().trim();
         
-        // Extract all numbers from this row
+        // Extract all numbers and check for red border
+        // Skip first 3 cells: Unit, Line, Empty size column
         const nums: number[] = [];
-        const hasRedBorder: boolean[] = [];
+        const cellsWithBorder: { value: number; hasRedBorder: boolean; index: number }[] = [];
         
-        cells.each((i, cell) => {
-          const $cell = $(cell);
+        for (let i = 3; i < cells.length; i++) {
+          const $cell = $(cells[i]);
           const style = $cell.attr('style') || '';
           const text = $cell.text().trim();
           const num = parseNum(text);
           
-          // Skip first two cells (unit, line) and non-numeric cells
-          if (i < 2 || text === '' || isNaN(num)) return;
+          // Skip non-numeric cells
+          if (text === '' || isNaN(num)) continue;
+          
+          const hasRedBorder = style.includes('border-right: 2px solid red') || style.includes('border-right:2px solid red');
           
           nums.push(num);
-          hasRedBorder.push(style.includes('border-right: 2px solid red') || style.includes('border-right:2px solid red'));
-        });
+          cellsWithBorder.push({ value: num, hasRedBorder, index: nums.length - 1 });
+        }
 
         // Find Input Total (cell with red border)
+        let inputTotal = 0;
         let inputTotalIndex = -1;
-        for (let i = 0; i < hasRedBorder.length; i++) {
-          if (hasRedBorder[i]) {
-            inputTotalIndex = i;
+        
+        for (const cell of cellsWithBorder) {
+          if (cell.hasRedBorder) {
+            inputTotal = cell.value;
+            inputTotalIndex = cell.index;
             break;
           }
         }
 
         if (inputTotalIndex >= 0 && currentColor !== null) {
-          const inputTotal = nums[inputTotalIndex];
-          
-          // Output Total is after red border + number of sizes
-          // Pattern: [sizes input...] INPUT_TOTAL (red) [sizes output...] OUTPUT_TOTAL WIP
+          // Output Total is after: Input Total + number of output sizes
+          // Pattern: [Input sizes] INPUT_TOTAL [Output sizes] OUTPUT_TOTAL WIP
           const outputTotalIndex = inputTotalIndex + 1 + sizes.length;
           const outputTotal = outputTotalIndex < nums.length ? nums[outputTotalIndex] : 0;
           
           // WIP is the next value after Output Total
           const wip = outputTotalIndex + 1 < nums.length ? nums[outputTotalIndex + 1] : 0;
-          
-          // Rejection is NOT in line row, we'll get it from Color Total row later
-          // For now set to 0
           
           currentColor.inputTotal = inputTotal;
           currentColor.outputTotal = outputTotal;
@@ -584,6 +585,8 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
             inputQty: inputTotal, 
             outputQty: outputTotal 
           }];
+          
+          console.log(`[Sewing I/O] Line ${targetLine} ${currentColor.color}: Input=${inputTotal}, Output=${outputTotal}, WIP=${wip}, Order=${colorQtyTotal}`);
         }
         
         return;
