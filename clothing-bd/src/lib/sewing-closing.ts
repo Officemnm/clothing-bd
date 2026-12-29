@@ -72,7 +72,7 @@ export async function fetchSewingClosingReportData(internalRefNo: string): Promi
     return null;
   }
 
-  const reportUrl = process.env.ERP_SEWING_CLOSING_URL || 'http://180.92.235.190:8022/erp/production/reports/requires/sewing_input_and_output_report_controller.php';
+  const reportUrl = process.env.ERP_SEWING_CLOSING_URL || process.env.ERP_SEWING_REPORT_URL || 'http://180.92.235.190:8022/erp/production/reports/requires/sewing_input_and_output_report_controller.php';
 
   // Try 2026 first, then 2025 (like Python script)
   const years = ['2026', '2025'];
