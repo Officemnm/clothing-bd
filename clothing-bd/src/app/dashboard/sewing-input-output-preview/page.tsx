@@ -351,27 +351,6 @@ export default function SewingInputOutputPreviewPage() {
               </div>
             </div>
 
-            {/* Summary Section */}
-            <div className="p-4 border-b border-gray-300 bg-white">
-              <div className="grid grid-cols-5 gap-3">
-                {[
-                  { label: 'Total Order Qty', value: lineDetail.colors.reduce((sum, c) => {
-                    const orderQty = c.sizes?.reduce((s, sz) => s + sz.colorQty, 0) || 0;
-                    return sum + orderQty;
-                  }, 0), bg: 'bg-purple-50', border: 'border-purple-200' },
-                  { label: 'Total Input', value: lineDetail.grandTotal.inputTotal, bg: 'bg-blue-50', border: 'border-blue-200' },
-                  { label: 'Total Output', value: lineDetail.grandTotal.outputTotal, bg: 'bg-green-50', border: 'border-green-200' },
-                  { label: 'Total Rejection', value: lineDetail.grandTotal.rejection, bg: 'bg-red-50', border: 'border-red-200' },
-                  { label: 'Total WIP', value: lineDetail.grandTotal.lineWip, bg: 'bg-yellow-50', border: 'border-yellow-200' },
-                ].map((item, i) => (
-                  <div key={i} className={`${item.bg} border ${item.border} rounded-lg px-4 py-3 shadow-sm text-center`}>
-                    <p className="text-[10px] text-black uppercase tracking-wide font-medium mb-1">{item.label}</p>
-                    <p className="text-xl text-black font-bold">{item.value.toLocaleString()}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             {/* Color-wise Table */}
             <div className="p-1">
               <div style={{ border: '1px solid black', borderRadius: '2px', overflow: 'hidden' }}>
@@ -418,31 +397,6 @@ export default function SewingInputOutputPreviewPage() {
                         </tr>
                       );
                     })}
-                    
-                    {/* Total Row */}
-                    <tr className="bg-gray-300">
-                      <td colSpan={2} className="text-center font-bold text-black text-sm uppercase" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
-                        Grand Total
-                      </td>
-                      <td className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
-                        {lineDetail.colors.reduce((sum, c) => {
-                          const orderQty = c.sizes?.reduce((s, sz) => s + sz.colorQty, 0) || 0;
-                          return sum + orderQty;
-                        }, 0).toLocaleString()}
-                      </td>
-                      <td className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
-                        {lineDetail.grandTotal.inputTotal.toLocaleString()}
-                      </td>
-                      <td className="text-center font-bold text-black text-sm" style={{ border: '0.5px solid black', padding: '4px 6px' }}>
-                        {lineDetail.grandTotal.outputTotal.toLocaleString()}
-                      </td>
-                      <td className={`text-center font-bold text-black text-sm ${lineDetail.grandTotal.rejection > 0 ? 'bg-red-300' : ''}`} style={{ border: '0.5px solid black', padding: '4px 6px' }}>
-                        {lineDetail.grandTotal.rejection}
-                      </td>
-                      <td className={`text-center font-bold text-black text-sm ${lineDetail.grandTotal.lineWip > 0 ? 'bg-yellow-300' : lineDetail.grandTotal.lineWip < 0 ? 'bg-green-300' : ''}`} style={{ border: '0.5px solid black', padding: '4px 6px' }}>
-                        {lineDetail.grandTotal.lineWip}
-                      </td>
-                    </tr>
                   </tbody>
                 </table>
               </div>
