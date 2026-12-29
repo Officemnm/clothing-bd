@@ -32,6 +32,7 @@ const PERMISSIONS = [
   { key: 'po_sheet', label: 'PO Sheet' },
   { key: 'accessories', label: 'Accessories' },
   { key: 'sewing_closing_report', label: 'Sewing Closing' },
+  { key: 'sewing_input_output_report', label: 'Sewing Input & Output' },
   { key: 'daily_line_wise_input_report', label: 'Hourly Report' },
   { key: 'challan_wise_input_report', label: 'Challan Report' },
 ];
@@ -52,6 +53,7 @@ export default function UsersPage() {
       po_sheet: false,
       accessories: false,
       sewing_closing_report: false,
+      sewing_input_output_report: false,
       daily_line_wise_input_report: false,
       challan_wise_input_report: false,
     },
@@ -116,6 +118,7 @@ export default function UsersPage() {
           po_sheet: user.permissions?.includes('po_sheet') ?? false,
           accessories: user.permissions?.includes('accessories') ?? false,
           sewing_closing_report: user.permissions?.includes('sewing_closing_report') ?? false,
+          sewing_input_output_report: user.permissions?.includes('sewing_input_output_report') ?? false,
           daily_line_wise_input_report: user.permissions?.includes('daily_line_wise_input_report') ?? false,
           challan_wise_input_report: user.permissions?.includes('challan_wise_input_report') ?? false,
         },
@@ -144,6 +147,7 @@ export default function UsersPage() {
     if (formData.permissions.po_sheet) permissions.push('po_sheet');
     if (formData.permissions.accessories) permissions.push('accessories');
     if (formData.permissions.sewing_closing_report) permissions.push('sewing_closing_report');
+    if (formData.permissions.sewing_input_output_report) permissions.push('sewing_input_output_report');
     if (formData.permissions.daily_line_wise_input_report) permissions.push('daily_line_wise_input_report');
     if (formData.permissions.challan_wise_input_report) permissions.push('challan_wise_input_report');
 

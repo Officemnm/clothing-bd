@@ -71,7 +71,7 @@ export default function SewingInputOutputReportPage() {
                 {[0, 1, 2, 3].map((i) => (
                   <motion.div
                     key={i}
-                    className="w-2 h-8 bg-indigo-600 rounded-full"
+                    className="w-2 h-8 bg-slate-800 rounded-full"
                     animate={{ scaleY: [0.4, 1, 0.4], opacity: [0.4, 1, 0.4] }}
                     transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }}
                   />
@@ -89,8 +89,8 @@ export default function SewingInputOutputReportPage() {
         className="mb-6"
       >
         <div className="flex items-center gap-3 mb-1">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center">
-            <ChartBarIcon className="w-5 h-5 text-indigo-600" />
+          <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center">
+            <ChartBarIcon className="w-5 h-5 text-slate-600" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-800">Sewing Input & Output Report</h1>
@@ -103,9 +103,9 @@ export default function SewingInputOutputReportPage() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.05 }}
-        className="bg-white rounded-lg border border-slate-200 shadow-sm"
+        className="bg-white rounded-lg border border-slate-200"
       >
-        <div className="px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-indigo-50 to-purple-50">
+        <div className="px-4 py-3 border-b border-slate-100">
           <h2 className="text-sm font-semibold text-slate-800">Search Booking</h2>
         </div>
 
@@ -119,7 +119,7 @@ export default function SewingInputOutputReportPage() {
               value={refNo}
               onChange={(e) => { setRefNo(e.target.value.toUpperCase()); setError(''); }}
               placeholder="e.g., BD-24-0001"
-              className="w-full h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100 transition-all placeholder:text-slate-400"
+              className="w-full h-10 px-3 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400 focus:bg-white transition-all placeholder:text-slate-400"
             />
           </div>
 
@@ -129,7 +129,7 @@ export default function SewingInputOutputReportPage() {
                 initial={{ opacity: 0, y: -5 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -5 }}
-                className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
+                className="mb-4 text-sm text-red-600"
               >
                 {error}
               </motion.p>
@@ -143,7 +143,7 @@ export default function SewingInputOutputReportPage() {
             className={`w-full h-10 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition-all ${
               isLoading || !refNo.trim()
                 ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                : 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-200'
+                : 'bg-slate-800 text-white hover:bg-slate-700'
             }`}
           >
             <MagnifyingGlassIcon className="w-4 h-4" />
@@ -156,12 +156,9 @@ export default function SewingInputOutputReportPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.1 }}
-        className="mt-4 p-4 bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-200 rounded-lg"
+        className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-lg"
       >
-        <h3 className="text-xs font-semibold text-indigo-900 mb-3 flex items-center gap-2">
-          <span className="w-1 h-1 rounded-full bg-indigo-500"></span>
-          Report Features
-        </h3>
+        <h3 className="text-xs font-semibold text-slate-700 mb-3">Report includes</h3>
         <div className="space-y-2">
           {[
             'Line-wise sewing input tracking',
@@ -170,7 +167,7 @@ export default function SewingInputOutputReportPage() {
             'Detailed production breakdown',
           ].map((text, i) => (
             <div key={i} className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-[10px] font-bold">
+              <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-bold">
                 {i + 1}
               </div>
               <span className="text-xs text-slate-600">{text}</span>
@@ -182,7 +179,7 @@ export default function SewingInputOutputReportPage() {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.2 }}
+        transition={{ delay: 0.15 }}
         className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg"
       >
         <div className="flex items-start gap-2">
