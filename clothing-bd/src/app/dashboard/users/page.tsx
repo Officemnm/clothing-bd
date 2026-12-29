@@ -98,6 +98,7 @@ export default function UsersPage() {
         po_sheet: false,
         accessories: false,
         sewing_closing_report: false,
+        sewing_input_output_report: false,
         daily_line_wise_input_report: false,
         challan_wise_input_report: false,
       },
