@@ -590,9 +590,11 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
 
       // If we see Color Total row and current color has data, save it
       if (rowText.includes('Color Total')) {
-        const color = currentColor;
-        if (color !== null && (color.inputTotal > 0 || color.outputTotal > 0)) {
-          colors.push({ ...color });
+        if (currentColor !== null) {
+          const color = currentColor as ColorWiseData;
+          if (color.inputTotal > 0 || color.outputTotal > 0) {
+            colors.push({ ...color });
+          }
           currentColor = null;
           colorQtyTotal = 0;
         }
@@ -600,9 +602,11 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
     });
 
     // Save last color if exists
-    const lastColor = currentColor;
-    if (lastColor !== null && (lastColor.inputTotal > 0 || lastColor.outputTotal > 0)) {
-      colors.push({ ...lastColor });
+    if (currentColor !== null) {
+      const lastColor = currentColor as ColorWiseData;
+      if (lastColor.inputTotal > 0 || lastColor.outputTotal > 0) {
+        colors.push({ ...lastColor });
+      }
     }
 
     if (colors.length === 0) {
