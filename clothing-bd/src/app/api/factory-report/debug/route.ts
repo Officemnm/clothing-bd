@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'No ERP cookie' });
     }
 
-    const url = 'http://180.92.235.190:8022/erp/production/reports/requires/factory_monthly_production_report_controller_chaity.php';
+    const url = process.env.ERP_FACTORY_REPORT_URL || 'http://180.92.235.190:8022/erp/production/reports/requires/factory_monthly_production_report_controller_chaity.php';
     
     // Format date with quotes like Python code
     const formattedDate = `'${date}'`;
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
         'Cookie': erpCookie,
-        'Referer': 'http://180.92.235.190:8022/erp/production/reports/factory_monthly_production_report_chaity.php?permission=1_1_1_1',
+        'Referer': process.env.ERP_FACTORY_REPORT_REFERER || 'http://180.92.235.190:8022/erp/production/reports/factory_monthly_production_report_chaity.php?permission=1_1_1_1',
       },
       body: formData.toString(),
     });

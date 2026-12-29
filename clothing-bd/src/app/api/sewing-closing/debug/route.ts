@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Use exact URL from Python script
-    const reportUrl = 'http://180.92.235.190:8022/erp/production/reports/requires/sewing_input_and_output_report_controller.php';
+    const reportUrl = process.env.ERP_SEWING_CLOSING_URL || 'http://180.92.235.190:8022/erp/production/reports/requires/sewing_input_and_output_report_controller.php';
     
     // Try 2026 first, then 2025 (like Python script)
     const years = ['2026', '2025'];
@@ -31,10 +31,10 @@ export async function GET(request: NextRequest) {
       const response = await fetch(reportUrl, {
         method: 'POST',
         headers: {
-          'Host': '180.92.235.190:8022',
+          'Host': process.env.ERP_HOST || '180.92.235.190:8022',
           'Content-Type': 'application/x-www-form-urlencoded',
           'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36',
-          'Referer': 'http://180.92.235.190:8022/erp/production/reports/sewing_input_and_output_report.php?permission=1_1_1_1',
+          'Referer': process.env.ERP_SEWING_CLOSING_REFERER || 'http://180.92.235.190:8022/erp/production/reports/sewing_input_and_output_report.php?permission=1_1_1_1',
           'Cookie': cookies,
         },
         body: formData.toString(),

@@ -80,7 +80,7 @@ export interface HourlySnapshot {
 }
 
 // ============ Configuration ============
-const ERP_HOURLY_REPORT_URL = 'http://180.92.235.190:8022/erp/production/reports/requires/company_wise_hourly_production_monitoring_chaity_v2_controller.php';
+const ERP_HOURLY_REPORT_URL = process.env.ERP_HOURLY_REPORT_URL || 'http://180.92.235.190:8022/erp/production/reports/requires/company_wise_hourly_production_monitoring_chaity_v2_controller.php';
 
 /**
  * Format date string for ERP API
@@ -230,10 +230,10 @@ export async function fetchRawInputData(inputDate: string): Promise<RawReportRes
   }
 
   const headers = {
-    'Host': '180.92.235.190:8022',
+    'Host': process.env.ERP_HOST || '180.92.235.190:8022',
     'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K)',
     'Content-Type': 'application/x-www-form-urlencoded',
-    'Referer': 'http://180.92.235.190:8022/erp/production/reports/company_wise_hourly_production_monitoring_chaity_v2.php?permission=1_1_1_1',
+    'Referer': process.env.ERP_HOURLY_REPORT_REFERER || 'http://180.92.235.190:8022/erp/production/reports/company_wise_hourly_production_monitoring_chaity_v2.php?permission=1_1_1_1',
     'Cookie': cookies
   };
 
