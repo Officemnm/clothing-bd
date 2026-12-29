@@ -422,6 +422,7 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
     const colors: ColorWiseData[] = [];
     let currentColor: ColorWiseData | null = null;
     let sizes: string[] = [];
+    let targetLineDataFound = false;
 
     // Find the target line and extract color-wise data
     $('table.rpt_table tbody tr').each((_, tr) => {
@@ -435,9 +436,13 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
       // Check for PO NO row (new color block)
       const poText = $tr.text();
       if (poText.includes('PO NO=')) {
-        if (currentColor) {
+        // Push previous color ONLY if we found data for target line
+        if (currentColor && targetLineDataFound) {
           colors.push(currentColor);
         }
+        // Reset for new color
+        targetLineDataFound = false;
+        
         // Extract PO numbers
         const poMatch = poText.match(/PO NO=(.+)$/);
         currentColor = {
@@ -509,7 +514,6 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
         item = $(cells[1]).text().trim();
 
         // Extract input and output values
-        const nums: number[] = [];
         let inputTotal = 0;
         let outputTotal = 0;
         let lineWip = 0;
@@ -548,15 +552,25 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
           currentColor.outputTotal = outputTotal;
           currentColor.lineWip = lineWip;
           currentColor.rejection = rejection;
+          targetLineDataFound = true; // Mark that we found data for this color
         }
       }
 
       // Check for Color Total row
-      if (poText.includes('Color Total') && currentColor) {
-        colors.push({ ...currentColor });
+      if (poText.includes('Color Total')) {
+        // Push only if we found data for target line
+        if (currentColor && targetLineDataFound) {
+          colors.push({ ...currentColor });
+        }
         currentColor = null;
+        targetLineDataFound = false;
       }
     });
+
+    // Push last color if exists and has target line data
+    if (currentColor && targetLineDataFound) {
+      colors.push(currentColor);
+    }
 
     if (colors.length === 0) {
       return null;
