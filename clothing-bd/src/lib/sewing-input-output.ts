@@ -499,8 +499,8 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
 
       // Check for Color Qty row - extract Order Qty from Total column
       if (rowText.includes('Color Qty')) {
-        // Collect ALL bold values from the row
-        const allBoldValues: { value: number; cellIndex: number }[] = [];
+        // Collect ALL bold numeric values from the row
+        const allBoldValues: number[] = [];
         
         cells.each((i, cell) => {
           const $cell = $(cell);
@@ -511,31 +511,24 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
             const num = parseNum(text);
             
             if (!isNaN(num) && text !== '') {
-              allBoldValues.push({ value: num, cellIndex: i });
+              allBoldValues.push(num);
             }
           }
         });
         
-        console.log(`[Color Qty DEBUG] Found ${allBoldValues.length} bold numbers:`, allBoldValues.map(v => v.value));
-        console.log(`[Color Qty DEBUG] Sizes count: ${sizes.length}`);
+        console.log(`[Color Qty] All bold values:`, allBoldValues);
+        console.log(`[Color Qty] Sizes count: ${sizes.length}`);
         
-        // The pattern should be: [size1, size2, ..., sizeN, INPUT_TOTAL, size1, size2, ..., sizeN, OUTPUT_TOTAL]
-        // So INPUT_TOTAL (Order Qty) should be the largest value in first half
-        // Or simply at position sizes.length
+        // The Order Qty (Input Total) should be the LARGEST value in the first half
+        // Because individual sizes are smaller than the total
+        const halfPoint = Math.ceil(allBoldValues.length / 2);
+        const firstHalf = allBoldValues.slice(0, halfPoint);
         
-        if (allBoldValues.length > sizes.length) {
-          // Try position sizes.length
-          colorQtyTotal = allBoldValues[sizes.length].value;
-          console.log(`[Color Qty] Taking position ${sizes.length}: ${colorQtyTotal}`);
-          
-          // Also show what's at sizes.length - 1 and sizes.length + 1 for debugging
-          if (sizes.length > 0) {
-            console.log(`[Color Qty] Position ${sizes.length - 1}: ${allBoldValues[sizes.length - 1]?.value}`);
-          }
-          if (sizes.length + 1 < allBoldValues.length) {
-            console.log(`[Color Qty] Position ${sizes.length + 1}: ${allBoldValues[sizes.length + 1]?.value}`);
-          }
-        }
+        // Find the maximum value in first half - that's the Input Total (Order Qty)
+        colorQtyTotal = Math.max(...firstHalf);
+        
+        console.log(`[Color Qty] First half (0 to ${halfPoint}):`, firstHalf);
+        console.log(`[Color Qty] Order Qty (max of first half): ${colorQtyTotal}`);
         
         return;
       }
