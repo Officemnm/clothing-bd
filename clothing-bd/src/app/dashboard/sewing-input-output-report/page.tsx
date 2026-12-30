@@ -18,6 +18,11 @@ interface LineData {
   rejection: number;
 }
 
+interface FloorData {
+  floor: string;
+  lines: LineData[];
+}
+
 interface MetaData {
   jobNo: string;
   style: string;
@@ -39,7 +44,8 @@ export default function SewingInputOutputReportPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [meta, setMeta] = useState<MetaData | null>(null);
-  const [lines, setLines] = useState<LineData[]>([]);
+  const [floors, setFloors] = useState<FloorData[]>([]);
+  const [selectedFloor, setSelectedFloor] = useState<string | null>(null);
   const [selectedLine, setSelectedLine] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -51,8 +57,9 @@ export default function SewingInputOutputReportPage() {
 
     setIsLoading(true);
     setError('');
-    setLines([]);
+    setFloors([]);
     setMeta(null);
+    setSelectedFloor(null);
     setSelectedLine(null);
 
     try {
@@ -66,9 +73,27 @@ export default function SewingInputOutputReportPage() {
 
       if (data.success) {
         setMeta(data.meta);
-        setLines(data.lines);
-        if (data.lines.length === 0) {
-          setError('No lines found for this booking number');
+        
+        // Group lines by floor
+        const linesData: LineData[] = data.lines;
+        const floorMap = new Map<string, LineData[]>();
+        
+        linesData.forEach(line => {
+          if (!floorMap.has(line.unit)) {
+            floorMap.set(line.unit, []);
+          }
+          floorMap.get(line.unit)!.push(line);
+        });
+        
+        const floorsData: FloorData[] = Array.from(floorMap.entries()).map(([floor, lines]) => ({
+          floor,
+          lines
+        }));
+        
+        setFloors(floorsData);
+        
+        if (floorsData.length === 0) {
+          setError('No floors found for this booking number');
         }
       } else {
         setError(data.message || 'Failed to fetch data');
@@ -222,9 +247,9 @@ export default function SewingInputOutputReportPage() {
           )}
         </motion.div>
 
-        {/* Lines List */}
+        {/* Floors & Lines List */}
         <div className="lg:col-span-2">
-          {lines.length > 0 && (
+          {floors.length > 0 && !selectedFloor && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -232,36 +257,38 @@ export default function SewingInputOutputReportPage() {
             >
               <div className="px-4 py-3 border-b border-slate-100">
                 <h2 className="text-sm font-semibold text-slate-800">
-                  Available Lines ({lines.length})
+                  Available Floors ({floors.length})
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">Click a line to view detailed report</p>
+                <p className="text-xs text-slate-500 mt-0.5">Select a floor to view its lines</p>
               </div>
 
               <div className="p-6">
-                <div className="flex flex-wrap gap-3">
-                  {lines.map((line, idx) => (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {floors.map((floor, idx) => (
                     <motion.button
                       key={idx}
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: idx * 0.05 }}
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => handleLineSelect(line.line)}
-                      className="group relative"
-                      title={`${line.unit} - Input: ${line.inputTotal.toLocaleString()}, Output: ${line.outputTotal.toLocaleString()}`}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: idx * 0.08 }}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setSelectedFloor(floor.floor)}
+                      className="group p-5 bg-gradient-to-br from-slate-50 to-slate-100 hover:from-slate-800 hover:to-slate-700 border border-slate-200 hover:border-slate-800 rounded-xl transition-all shadow-sm hover:shadow-md"
                     >
-                      {/* Circular Badge */}
-                      <div className="w-16 h-16 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center shadow-md hover:shadow-lg transition-all">
-                        <span className="text-white font-bold text-lg">{line.line}</span>
-                      </div>
-                      
-                      {/* Hover Tooltip */}
-                      <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                        <div className="bg-slate-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
-                          {line.unit}
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-lg bg-white group-hover:bg-slate-900 flex items-center justify-center transition-colors">
+                          <ChartBarIcon className="w-5 h-5 text-slate-700 group-hover:text-white transition-colors" />
                         </div>
+                        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 group-hover:bg-slate-900 text-slate-700 group-hover:text-white transition-colors">
+                          {floor.lines.length} Lines
+                        </span>
                       </div>
+                      <h3 className="text-sm font-bold text-slate-800 group-hover:text-white transition-colors text-left">
+                        {floor.floor}
+                      </h3>
+                      <p className="text-xs text-slate-500 group-hover:text-slate-300 transition-colors text-left mt-1">
+                        Click to view lines
+                      </p>
                     </motion.button>
                   ))}
                 </div>
@@ -269,13 +296,70 @@ export default function SewingInputOutputReportPage() {
             </motion.div>
           )}
 
-          {lines.length === 0 && !isLoading && (
+          {selectedFloor && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white rounded-lg border border-slate-200"
+            >
+              <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-800">
+                    {selectedFloor}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {floors.find(f => f.floor === selectedFloor)?.lines.length} lines available
+                  </p>
+                </div>
+                <button
+                  onClick={() => setSelectedFloor(null)}
+                  className="text-xs font-medium text-slate-600 hover:text-slate-800 underline"
+                >
+                  ← Back to Floors
+                </button>
+              </div>
+
+              <div className="p-6">
+                <div className="flex flex-wrap gap-3">
+                  {floors
+                    .find(f => f.floor === selectedFloor)
+                    ?.lines.map((line, idx) => (
+                      <motion.button
+                        key={idx}
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: idx * 0.05 }}
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => handleLineSelect(line.line)}
+                        className="group relative"
+                        title={`Input: ${line.inputTotal.toLocaleString()}, Output: ${line.outputTotal.toLocaleString()}`}
+                      >
+                        {/* Circular Badge */}
+                        <div className="w-16 h-16 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center shadow-md hover:shadow-lg transition-all">
+                          <span className="text-white font-bold text-lg">{line.line}</span>
+                        </div>
+                        
+                        {/* Hover Tooltip */}
+                        <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                          <div className="bg-slate-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
+                            Line {line.line}
+                          </div>
+                        </div>
+                      </motion.button>
+                    ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {floors.length === 0 && !isLoading && (
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-8 text-center">
               <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-slate-200 flex items-center justify-center">
                 <MagnifyingGlassIcon className="w-6 h-6 text-slate-400" />
               </div>
               <p className="text-sm text-slate-600">
-                Enter a booking number to search for sewing lines
+                Enter a booking number to search for sewing floors
               </p>
             </div>
           )}
