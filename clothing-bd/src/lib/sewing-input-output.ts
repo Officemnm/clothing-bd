@@ -608,8 +608,11 @@ function parseLineDetail(htmlContent: string, targetLine: string): LineDetailDat
     });
 
     // Save last color if exists
-    if (currentColor !== null && (currentColor.inputTotal > 0 || currentColor.outputTotal > 0)) {
-      colors.push({ ...currentColor });
+    if (currentColor !== null) {
+      const color = currentColor as ColorWiseData;
+      if (color.inputTotal > 0 || color.outputTotal > 0) {
+        colors.push({ ...color });
+      }
     }
 
     if (colors.length === 0) {
